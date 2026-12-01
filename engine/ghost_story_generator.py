@@ -722,11 +722,44 @@ def _curated_episodes() -> list[GhostStory]:
     return episodes
 
 
-def _generate_gemini_ghost_story(topic_prompt: str, api_key: str) -> GhostStory | None:
-    """Optionally asks Gemini to draft an 8-scene DODI-style authentic Thai folklore story (~2.5 min)."""
-    if not api_key:
+def _parse_ai_story_json(raw_text: str, topic_prompt: str) -> GhostStory | None:
+    cleaned = raw_text.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.DOTALL).strip()
+    data = json.loads(cleaned)
+    beats = [
+        GhostBeat(
+            beat_id=str(b.get("beat_id", f"b{idx}")),
+            badge=str(b.get("badge", "ตำนานผีไทย")),
+            headline=str(b.get("headline", data.get("title", topic_prompt)))[:65],
+            visual_cue=str(b.get("visual_cue", "")),
+            icon_name=str(b.get("icon_name", "village")),
+            highlight_lines=[str(x) for x in b.get("highlight_lines", [])[:2]],
+            spoken_script=str(b.get("spoken_script", "")),
+            visual_prompt=str(b.get("visual_prompt", "")),
+        )
+        for idx, b in enumerate(data.get("beats", [])[:10])
+    ]
+    if len(beats) < 5:
         return None
-    system = (
+    title = str(data.get("title", topic_prompt)).strip()
+    category = str(data.get("category", "ตำนานผีไทย")).strip()
+    summary = str(data.get("summary", title)).strip()
+    clues = [str(c) for c in data.get("clues", [])[:3]]
+    tags = infer_ghost_seo_hashtags(title, category)
+    return GhostStory(
+        title=title,
+        category=category,
+        theme=str(data.get("theme", "crimson")) if data.get("theme") in {"crimson", "spectral", "ember"} else "crimson",
+        summary=summary,
+        caption=build_ghost_caption(title, beats[0].spoken_script, summary, clues or [summary], tags),
+        hashtags=tags,
+        beats=beats,
+    )
+
+
+def _story_system_prompt() -> str:
+    return (
         "คุณคือนักเล่าตำนานผีไทย ความเชื่อโบราณ และที่มาข้อห้ามพื้นบ้าน สไตล์ช่องเล่าเรื่องยาว (เช่น DODI ดูดิ) "
         "สร้างบทเล่าเรื่องความยาวประมาณ 2.2 - 2.7 นาที แบ่งเป็น 8 ฉากต่อเนื่อง: "
         "(hook, origin, story_setup, escalation, ritual_prep, climax, meaning, outro) "
@@ -742,52 +775,68 @@ def _generate_gemini_ghost_story(topic_prompt: str, api_key: str) -> GhostStory 
         '"visual_prompt":"Authentic rural Thai village woman wearing cotton pha thung sarong looking nervously outside wooden stilt house window at golden sunset",'
         '"icon_name":"village","highlight_lines":["...","..."],"spoken_script":"..."}]}'
     )
-    try:
-        resp = requests.post(
-            f"{GEMINI_GENERATE_URL}?key={api_key}",
-            json={
-                "contents": [{"parts": [{"text": f"{system}\n\nหัวข้อและแนว SEO: {topic_prompt}"}]}],
-                "generationConfig": {"responseMimeType": "application/json", "temperature": 0.85},
-            },
-            timeout=35,
-        )
-        if not resp.ok:
-            logger.warning("Gemini folklore generation HTTP %s; using curated library", resp.status_code)
-            return None
-        raw_text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
-        data = json.loads(raw_text)
-        beats = [
-            GhostBeat(
-                beat_id=str(b.get("beat_id", f"b{idx}")),
-                badge=str(b.get("badge", "ตำนานผีไทย")),
-                headline=str(b.get("headline", data["title"]))[:65],
-                visual_cue=str(b.get("visual_cue", "")),
-                icon_name=str(b.get("icon_name", "village")),
-                highlight_lines=[str(x) for x in b.get("highlight_lines", [])[:2]],
-                spoken_script=str(b.get("spoken_script", "")),
-                visual_prompt=str(b.get("visual_prompt", "")),
-            )
-            for idx, b in enumerate(data.get("beats", [])[:10])
-        ]
-        if len(beats) < 5:
-            return None
-        title = str(data.get("title", topic_prompt)).strip()
-        category = str(data.get("category", "ตำนานผีไทย")).strip()
-        summary = str(data.get("summary", title)).strip()
-        clues = [str(c) for c in data.get("clues", [])[:3]]
-        tags = infer_ghost_seo_hashtags(title, category)
-        return GhostStory(
-            title=title,
-            category=category,
-            theme=str(data.get("theme", "crimson")) if data.get("theme") in {"crimson", "spectral", "ember"} else "crimson",
-            summary=summary,
-            caption=build_ghost_caption(title, beats[0].spoken_script, summary, clues or [summary], tags),
-            hashtags=tags,
-            beats=beats,
-        )
-    except Exception as exc:
-        logger.warning("Gemini folklore generation fallback: %s", exc)
+
+
+def _generate_cf_ghost_story(topic_prompt: str) -> GhostStory | None:
+    """Free Cloudflare Workers AI text fallback (~50 Neurons/story) when Gemini billing is disabled."""
+    import os
+
+    acc = os.environ.get("CF_ACCOUNT_ID", "").strip()
+    tok = os.environ.get("CF_API_TOKEN", "").strip()
+    if not (acc and tok):
         return None
+    system = _story_system_prompt()
+    for model in ("@cf/qwen/qwen2.5-72b-instruct", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"):
+        try:
+            url = f"https://api.cloudflare.com/client/v4/accounts/{acc}/ai/run/{model}"
+            r = requests.post(
+                url,
+                headers={"Authorization": f"Bearer {tok}"},
+                json={
+                    "messages": [
+                        {"role": "system", "content": system},
+                        {"role": "user", "content": f"หัวข้อและแนว SEO: {topic_prompt}"},
+                    ],
+                    "max_tokens": 2200,
+                    "temperature": 0.8,
+                },
+                timeout=45,
+            )
+            if not r.ok:
+                logger.warning("Cloudflare LLM %s HTTP %s", model, r.status_code)
+                continue
+            raw_text = str(r.json().get("result", {}).get("response", ""))
+            parsed = _parse_ai_story_json(raw_text, topic_prompt)
+            if parsed:
+                return parsed
+        except Exception as exc:
+            logger.warning("Cloudflare LLM %s fallback: %s", model, exc)
+    return None
+
+
+def _generate_gemini_ghost_story(topic_prompt: str, api_key: str) -> GhostStory | None:
+    """Optionally asks Gemini (or free Cloudflare LLM) to draft an 8-scene Thai folklore story."""
+    if api_key:
+        system = _story_system_prompt()
+        try:
+            resp = requests.post(
+                f"{GEMINI_GENERATE_URL}?key={api_key}",
+                json={
+                    "contents": [{"parts": [{"text": f"{system}\n\nหัวข้อและแนว SEO: {topic_prompt}"}]}],
+                    "generationConfig": {"responseMimeType": "application/json", "temperature": 0.85},
+                },
+                timeout=35,
+            )
+            if resp.ok:
+                raw_text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+                parsed = _parse_ai_story_json(raw_text, topic_prompt)
+                if parsed:
+                    return parsed
+            else:
+                logger.warning("Gemini folklore generation HTTP %s; trying Cloudflare LLM / curated library", resp.status_code)
+        except Exception as exc:
+            logger.warning("Gemini folklore generation fallback: %s", exc)
+    return _generate_cf_ghost_story(topic_prompt)
 
 
 def select_ghost_story(
