@@ -8,7 +8,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from engine.ghost_story_generator import select_ghost_story
 from engine.pipeline import run_ghost_pipeline
+from engine.publishers import publish_all_channels
 
 
 def main() -> None:
@@ -16,7 +18,20 @@ def main() -> None:
     parser.add_argument("--topic", type=str, default=None, help="Optional ghost story topic prompt")
     parser.add_argument("--output", "-o", type=Path, default=None, help="Target output MP4 path")
     parser.add_argument("--publish", action="store_true", help="Publish to configured social channels")
+    parser.add_argument("--publish-prebuilt", type=Path, default=None, help="Publish pre-rendered MP4 directly")
     args = parser.parse_args()
+
+    if args.publish_prebuilt:
+        story = select_ghost_story(topic_prompt=args.topic.strip() if args.topic else None, use_seo=False)
+        res_map = publish_all_channels(args.publish_prebuilt, story)
+        print("=" * 60)
+        print("[THAI GHOST PREBUILT PUBLISH COMPLETE]")
+        print(f"Title: {story.title} ({story.category})")
+        print(f"Facebook: {res_map['facebook']}")
+        print(f"YouTube:  {res_map['youtube']}")
+        print(f"TikTok:   {res_map['tiktok']}")
+        print("=" * 60)
+        return
 
     res = run_ghost_pipeline(
         topic_prompt=args.topic.strip() if args.topic else None,

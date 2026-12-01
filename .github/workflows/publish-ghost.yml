@@ -12,6 +12,10 @@ on:
         type: boolean
         required: true
         default: false
+      prebuilt_asset_url:
+        description: 'Optional GitHub release asset API URL to publish directly'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -95,7 +99,13 @@ jobs:
           if [ -n "${{ inputs.topic }}" ]; then
             TOPIC_ARG=(--topic "${{ inputs.topic }}")
           fi
-          .venv/bin/python main.py "${TOPIC_ARG[@]}" --publish --output outputs/ghost-reel.mp4
+          if [ -n "${{ inputs.prebuilt_asset_url }}" ]; then
+            mkdir -p outputs
+            curl -fsSL -H "Authorization: Bearer ${{ secrets.GH_PAT }}" -H "Accept: application/octet-stream" "${{ inputs.prebuilt_asset_url }}" -o outputs/ghost-reel.mp4
+            .venv/bin/python main.py "${TOPIC_ARG[@]}" --publish-prebuilt outputs/ghost-reel.mp4
+          else
+            .venv/bin/python main.py "${TOPIC_ARG[@]}" --publish --output outputs/ghost-reel.mp4
+          fi
 
       - name: Clean temporary outputs
         if: always()
