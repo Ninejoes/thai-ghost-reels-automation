@@ -726,6 +726,9 @@ def _parse_ai_story_json(raw_text: str, topic_prompt: str) -> GhostStory | None:
     cleaned = raw_text.strip()
     if cleaned.startswith("```"):
         cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.DOTALL).strip()
+    match = re.search(r"\{.*\}", cleaned, re.DOTALL)
+    if match:
+        cleaned = match.group(0)
     data = json.loads(cleaned)
     beats = [
         GhostBeat(
@@ -740,7 +743,7 @@ def _parse_ai_story_json(raw_text: str, topic_prompt: str) -> GhostStory | None:
         )
         for idx, b in enumerate(data.get("beats", [])[:10])
     ]
-    if len(beats) < 5:
+    if len(beats) < 5 or not all(b.spoken_script.strip() for b in beats):
         return None
     title = str(data.get("title", topic_prompt)).strip()
     category = str(data.get("category", "ตำนานผีไทย")).strip()
@@ -764,6 +767,7 @@ def _story_system_prompt() -> str:
         "สร้างบทเล่าเรื่องความยาวประมาณ 2.2 - 2.7 นาที แบ่งเป็น 8 ฉากต่อเนื่อง: "
         "(hook, origin, story_setup, escalation, ritual_prep, climax, meaning, outro) "
         "ตั้งชื่อตัวละครชาวบ้านไทยที่มีชื่อจริง (เช่น คำแก้ว, ลุงมั่น, พ่อหนาน) และเล่าให้ต่อเนื่องเป็นเรื่องเดียวกัน "
+        "ในแต่ละฉาก spoken_script ต้องยาว 2-3 ประโยคเต็ม (ประมาณ 45-65 คำต่อฉาก รวม 8 ฉากให้เล่าได้ 2 - 2.5 นาที) "
         "hook ต้องเปิดด้วยคำถามหรือความเชื่อที่คนสงสัยทันที ห้ามทักทาย "
         "icon_name เลือกจาก: krasue, village, night_path, shrine, lantern, river, mirror "
         "visual_prompt ต้องเป็นภาษาอังกฤษบรรยายฉากการ์ตูนไทยพื้นบ้าน 2D แบบละเอียดทุกฉาก (ห้ามอนิเมะญี่ปุ่นหรือบ้านจีน "
