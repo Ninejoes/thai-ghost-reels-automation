@@ -1,106 +1,82 @@
-"""Cohesive wide-stage choreography & subtle overlay builder for DODI-style 2D Ghost Reels."""
+"""Cohesive still-scene storyboard selector & minimal DODI-style HUD overlay."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
 from engine.ghost_story_generator import GhostStory
 
-STAGE_FILES = {
-    "minimart": "wide_minimart.jpg",
-    "corridor": "wide_corridor.jpg",
-    "folklore": "wide_folklore.jpg",
-    "road": "wide_road.jpg",
+WORLD_SCENE_SEQUENCES: dict[str, list[str]] = {
+    "minimart": [
+        "minimart_coolers.jpg",
+        "minimart_counter.jpg",
+        "minimart_aisle.jpg",
+        "minimart_night.jpg",
+        "minimart_cctv_closeup.jpg",
+    ],
+    "elevator": [
+        "corridor_elevator.jpg",
+        "corridor_middle.jpg",
+        "old_elevator.jpg",
+        "antique_mirror.jpg",
+        "corridor_door_ajar.jpg",
+    ],
+    "dorm": [
+        "dorm_hallway.jpg",
+        "corridor_middle.jpg",
+        "corridor_door_ajar.jpg",
+        "antique_mirror.jpg",
+        "corridor_elevator.jpg",
+    ],
+    "road": [
+        "lonely_road.jpg",
+        "lantern_walker.jpg",
+        "river_pagoda_dusk.jpg",
+        "antique_mirror.jpg",
+        "banyan_shrine.jpg",
+    ],
+    "mirror": [
+        "antique_mirror.jpg",
+        "corridor_door_ajar.jpg",
+        "stilt_house_lantern.jpg",
+        "antique_mirror.jpg",
+        "lantern_walker.jpg",
+    ],
+    "shrine": [
+        "river_pagoda_dusk.jpg",
+        "banyan_shrine_dusk.jpg",
+        "stilt_house_lantern.jpg",
+        "banyan_shrine.jpg",
+        "lantern_walker.jpg",
+    ],
 }
 
 
-@dataclass
-class ShotPlan:
-    stage_path: Path
-    pan_x_start_ratio: float  # 0.0 (left) .. 1.0 (right edge of crop window)
-    pan_x_end_ratio: float
-    hero_char: Path | None  # Transparent RGBA foreground character
-    hero_height: int
-    hero_x0: int
-    hero_x1: int
-    hero_y: int
-    ghost_char: Path | None  # Transparent RGBA ghost silhouette
-    ghost_height: int
-    ghost_x0: int
-    ghost_x1: int
-    ghost_y: int
-    ghost_fade_in: float
-    show_cover_title: bool = False
-    is_outro: bool = False
-
-
-def select_story_world_stage(story: GhostStory, stages_dir: Path) -> str:
-    """Chooses one cohesive panoramic world matching the entire episode's setting."""
+def resolve_cohesive_still_scenes(story: GhostStory, scenes_dir: Path) -> list[Path]:
+    """Maps each of the 5 story beats to a cohesive still 1080x1920 illustration."""
     title_low = f"{story.title} {story.category}".lower()
-    text_all = f"{title_low} {story.summary}".lower()
-    if any(k in title_low for k in ("ลิฟต์", "หอพัก", "ประตู", "คอนโด", "โรงแรม", "เคาะ")) and (stages_dir / STAGE_FILES["corridor"]).exists():
-        return "corridor"
-    if any(k in text_all for k in ("มินิมาร์ท", "แคชเชียร์", "ร้านสะดวกซื้อ")) and (stages_dir / STAGE_FILES["minimart"]).exists():
-        return "minimart"
-    if any(k in title_low for k in ("ถนน", "ขับรถ", "โค้ง", "ข้างทาง")) and (stages_dir / STAGE_FILES["road"]).exists():
-        return "road"
-    return "folklore" if (stages_dir / STAGE_FILES["folklore"]).exists() else next(iter(STAGE_FILES))
+    if any(k in title_low for k in ("มินิมาร์ท", "กะดึก", "แคชเชียร์")):
+        world = "minimart"
+    elif "ลิฟต์" in title_low:
+        world = "elevator"
+    elif any(k in title_low for k in ("หอพัก", "ประตู", "เคาะ")):
+        world = "dorm"
+    elif any(k in title_low for k in ("ถนน", "ขับรถ", "โค้ง", "ข้างทาง")):
+        world = "road"
+    elif "กระจก" in title_low:
+        world = "mirror"
+    else:
+        world = "shrine"
 
-
-def build_story_shot_plans(story: GhostStory, assets_dir: Path) -> list[ShotPlan]:
-    """Creates a cohesive 5-beat camera + character + ghost choreography inside one stage."""
-    stages_dir = assets_dir / "stages"
-    chars_dir = assets_dir / "characters"
-    world = select_story_world_stage(story, stages_dir)
-    stage_path = stages_dir / STAGE_FILES[world]
-
-    clerk_l = chars_dir / "char_clerk.png"
-    clerk_r = chars_dir / "char_clerk_flip.png"
-    ghost_img = chars_dir / "char_ghost_indigo.png"
-
-    hero_l = clerk_l if clerk_l.exists() else None
-    hero_r = clerk_r if clerk_r.exists() else hero_l
-    ghost = ghost_img if ghost_img.exists() else None
-
-    # Wide 16:9 stages (minimart, corridor) span 3414px -> dramatic left/center/right panning;
-    # Blended stages span 1900px -> smooth lateral pan across 820px.
-    if world == "minimart":
-        return [
-            # Beat 1 (hook): Open on aisle floor near beverage fridges, clerk glides along tiled aisle
-            ShotPlan(stage_path, 0.05, 0.42, hero_l, 960, 120, 230, 810, None, 0, 0, 0, 0, 0.0, show_cover_title=True),
-            # Beat 2 (setup): Sweep right across snack aisle toward counter/lamp; clerk walks near aisle edge
-            ShotPlan(stage_path, 0.45, 0.78, hero_r, 940, 260, 200, 820, None, 0, 0, 0, 0, 0.0),
-            # Beat 3 (warning): Dark middle aisle where indigo ghost slowly emerges & drifts closer
-            ShotPlan(stage_path, 0.56, 0.34, None, 0, 0, 0, 0, ghost, 760, 380, 340, 640, 1.0),
-            # Beat 4 (twist): Pan toward CCTV & register while ghost looms behind clerk's shoulder
-            ShotPlan(stage_path, 0.90, 0.76, hero_l, 980, 460, 430, 820, ghost, 1020, 150, 290, 740, 0.6),
-            # Beat 5 (outro): Slow moody pan back to empty cold aisle
-            ShotPlan(stage_path, 0.48, 0.12, None, 0, 0, 0, 0, ghost, 640, 410, 430, 720, 0.3, is_outro=True),
-        ]
-    if world == "corridor":
-        return [
-            # Beat 1 (hook): Pan from red elevator -> corridor, resident approaching
-            ShotPlan(stage_path, 0.04, 0.38, hero_r, 980, 140, 260, 820, None, 0, 0, 0, 0, 0.0, show_cover_title=True),
-            # Beat 2 (setup): Pan to apartment door on right
-            ShotPlan(stage_path, 0.55, 0.92, hero_l, 980, 590, 520, 820, None, 0, 0, 0, 0, 0.0),
-            # Beat 3 (warning): Elevator doors / deep corridor with ghost fading in & drifting closer
-            ShotPlan(stage_path, 0.12, 0.32, None, 0, 0, 0, 0, ghost, 820, 340, 310, 650, 1.2),
-            # Beat 4 (twist): Close beside door/hallway as ghost creeps behind character
-            ShotPlan(stage_path, 0.86, 0.72, hero_l, 1020, 560, 520, 790, ghost, 1060, 150, 310, 730, 0.8),
-            # Beat 5 (outro): Slow pan back across haunted corridor
-            ShotPlan(stage_path, 0.55, 0.15, None, 0, 0, 0, 0, None, 0, 0, 0, 0, 0.0, is_outro=True),
-        ]
-
-    # Folklore / Road blended panoramas (1900px wide -> full smooth sweep left<->right)
-    return [
-        ShotPlan(stage_path, 0.02, 0.48, hero_r, 920, 140, 240, 860, None, 0, 0, 0, 0, 0.0, show_cover_title=True),
-        ShotPlan(stage_path, 0.48, 0.95, hero_l, 940, 590, 530, 850, None, 0, 0, 0, 0, 0.0),
-        ShotPlan(stage_path, 0.90, 0.50, None, 0, 0, 0, 0, ghost, 820, 360, 320, 660, 1.2),
-        ShotPlan(stage_path, 0.65, 0.25, hero_l, 980, 560, 530, 810, ghost, 1020, 170, 320, 750, 0.8),
-        ShotPlan(stage_path, 0.20, 0.80, None, 0, 0, 0, 0, None, 0, 0, 0, 0, 0.0, is_outro=True),
-    ]
+    candidates = WORLD_SCENE_SEQUENCES[world]
+    fallback = scenes_dir / "stilt_house.jpg"
+    paths: list[Path] = []
+    for idx in range(len(story.beats)):
+        fn = candidates[idx % len(candidates)]
+        p = scenes_dir / fn
+        paths.append(p if p.exists() else fallback)
+    return paths
 
 
 def _draw_shadow_text(
@@ -136,21 +112,24 @@ def _wrap_thai_lines(text: str, font: ImageFont.FreeTypeFont, max_width: int) ->
     return lines[:2]
 
 
-def build_brand_hud_overlay(
+def compose_still_scene_frame(
+    scene_path: Path,
     out_png: Path,
     fonts_dir: Path,
     watermark_text: str = "คลังหลอน",
     cover_title: str | None = None,
     cover_category: str | None = None,
-    outro_hint: bool = False,
 ) -> Path:
-    """Creates a 1080x1920 transparent RGBA HUD overlay (top gold watermark / clean title)."""
+    """Composites minimal DODI-style gold top watermark (and opening title) over pure still art."""
+    base = Image.open(scene_path).convert("RGBA")
+    if base.size != (1080, 1920):
+        base = base.resize((1080, 1920), Image.Resampling.LANCZOS)
+
     overlay = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
     kanit_bold = str((fonts_dir / "Kanit-Bold.ttf").resolve())
     kanit_med = str((fonts_dir / "Kanit-Medium.ttf").resolve())
 
-    # Subtle top-center gold watermark matching DODI placement
     wm_font = ImageFont.truetype(kanit_bold, 30)
     _draw_shadow_text(draw, (540, 78), watermark_text, wm_font, fill=(224, 190, 112, 200))
 
@@ -162,16 +141,7 @@ def build_brand_hud_overlay(
         for idx, line in enumerate(_wrap_thai_lines(cover_title, t_font, 880)):
             _draw_shadow_text(draw, (540, 184 + idx * 60), line, t_font, fill=(252, 246, 232, 242))
 
-    if outro_hint:
-        cta_font = ImageFont.truetype(kanit_med, 30)
-        _draw_shadow_text(
-            draw,
-            (540, 1480),
-            "กดติดตามไว้ ฟังเรื่องหลอนใหม่ทุกคืน",
-            cta_font,
-            fill=(245, 224, 170, 215),
-        )
-
+    out = Image.alpha_composite(base, overlay).convert("RGB")
     out_png.parent.mkdir(parents=True, exist_ok=True)
-    overlay.save(out_png, "PNG")
+    out.save(out_png, "PNG")
     return out_png
