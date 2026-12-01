@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 GEMINI_GENERATE_URL = (
     "https://generativelanguage.googleapis.com/v1beta/models/"
-    "gemini-2.5-flash:generateContent"
+    "gemini-3.8-flash:generateContent"
 )
 
 

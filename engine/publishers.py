@@ -33,6 +33,17 @@ TIKTOK_INBOX_INIT_URL = "https://open.tiktokapis.com/v2/post/publish/inbox/video
 TIKTOK_DIRECT_INIT_URL = "https://open.tiktokapis.com/v2/post/publish/video/init/"
 
 
+def _meta_safe_title(title: str, max_chars: int = 65, max_bytes: int = 180) -> str:
+    """Truncates Reel title safely under Meta UTF-8 byte & filename limits (avoids error 1363143)."""
+    cleaned = " ".join(title.replace(";", " ").replace("/", " ").split())
+    out = ""
+    for ch in cleaned[:max_chars]:
+        if len((out + ch).encode("utf-8")) > max_bytes:
+            break
+        out += ch
+    return out.strip()
+
+
 def publish_facebook_reel(video_path: Path, story: GhostStory) -> str:
     """Publishes MP4 Reel to configured Facebook Page (`FB_PAGE_ID` + `FB_PAGE_TOKEN`)."""
     page_id = os.environ.get("FB_PAGE_ID", "").strip()
@@ -70,18 +81,19 @@ def publish_facebook_reel(video_path: Path, story: GhostStory) -> str:
     if not up_resp.ok:
         raise RuntimeError(f"Meta upload failed ({up_resp.status_code}): {up_resp.text[:300]}")
 
-    fin_resp = requests.post(
-        start_url,
-        data={
-            "upload_phase": "FINISH",
-            "video_id": video_id,
-            "video_state": "PUBLISHED",
-            "title": story.title[:255],
-            "description": story.caption,
-            "access_token": token,
-        },
-        timeout=30,
-    )
+    finish_data = {
+        "upload_phase": "FINISH",
+        "video_id": video_id,
+        "video_state": "PUBLISHED",
+        "title": _meta_safe_title(story.title),
+        "description": story.caption,
+        "access_token": token,
+    }
+    fin_resp = requests.post(start_url, data=finish_data, timeout=30)
+    if not fin_resp.ok and "1363143" in fin_resp.text:
+        logger.warning("Meta FINISH rejected title length (1363143); retrying without title...")
+        finish_data.pop("title", None)
+        fin_resp = requests.post(start_url, data=finish_data, timeout=30)
     if not fin_resp.ok:
         raise RuntimeError(f"Meta FINISH failed ({fin_resp.status_code}): {fin_resp.text[:300]}")
 
