@@ -1,26 +1,41 @@
-"""Unit tests for Thai Ghost Reels story generator, scene HTML, and publishers."""
+"""Unit tests for Thai Ghost Reels story generator, 2D scene compositing, and publishers."""
 from __future__ import annotations
 
 import os
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from engine.dark_scenes import build_beat_shot_html, build_cover_html
+from engine.dark_scenes import prepare_composited_plate, resolve_story_scene_sequence
 from engine.ghost_story_generator import select_ghost_story
 from engine.publishers import build_youtube_ghost_metadata, publish_all_channels
 
 
 class GhostEngineTests(unittest.TestCase):
-    def test_select_curated_ghost_story_and_scenes(self) -> None:
+    def test_select_curated_ghost_story_and_2d_scenes(self) -> None:
         story = select_ghost_story()
         self.assertGreaterEqual(len(story.beats), 4)
         self.assertIn("#เรื่องผี", story.caption)
-        fonts_dir = Path(__file__).resolve().parent.parent / "assets" / "fonts"
-        cover = build_cover_html(story, fonts_dir)
-        self.assertIn(story.title, cover)
-        shot = build_beat_shot_html(story, story.beats[1], "ทดสอบซับไตเติล", 0, fonts_dir)
-        self.assertIn("ทดสอบซับไตเติล", shot)
+
+        repo_root = Path(__file__).resolve().parent.parent
+        scenes_dir = repo_root / "assets" / "scenes"
+        fonts_dir = repo_root / "assets" / "fonts"
+        scene_paths = resolve_story_scene_sequence(story, scenes_dir)
+        self.assertEqual(len(scene_paths), len(story.beats))
+        for p in scene_paths:
+            self.assertTrue(p.exists())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out_png = Path(tmp) / "cover.png"
+            prepare_composited_plate(
+                scene_paths[0],
+                out_png,
+                fonts_dir=fonts_dir,
+                cover_title=story.title,
+                cover_category=story.category,
+            )
+            self.assertTrue(out_png.exists() and out_png.stat().st_size > 10_000)
 
     def test_youtube_metadata_limits(self) -> None:
         story = select_ghost_story()
