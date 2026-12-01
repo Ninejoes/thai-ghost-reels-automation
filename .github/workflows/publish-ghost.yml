@@ -1,0 +1,96 @@
+name: Thai Ghost Reels Publisher
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: 'Optional horror topic prompt (leave blank for rotating story)'
+        required: false
+        default: ''
+      publish:
+        description: 'Publish to configured Facebook/YouTube/TikTok channels'
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: thai-ghost-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  render-and-publish-ghost:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install ffmpeg and verify Chrome
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          which google-chrome
+
+      - name: Install Python dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/pip install -r requirements.txt
+
+      - name: Render Ghost Reel (Preview Mode)
+        if: github.event_name == 'workflow_dispatch' && inputs.publish != true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          TOPIC_ARG=()
+          if [ -n "${{ inputs.topic }}" ]; then
+            TOPIC_ARG=(--topic "${{ inputs.topic }}")
+          fi
+          .venv/bin/python main.py "${TOPIC_ARG[@]}" --output outputs/ghost-reel.mp4
+
+      - name: Upload Ghost Reel Preview
+        if: github.event_name == 'workflow_dispatch' && inputs.publish != true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghost-reel-preview
+          path: outputs/*.mp4
+          if-no-files-found: ignore
+          retention-days: 1
+
+      - name: Render and Publish Ghost Reel
+        if: github.event_name != 'workflow_dispatch' || inputs.publish == true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_PRIVACY_STATUS: public
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+          TIKTOK_PUBLISH_MODE: ${{ secrets.TIKTOK_PUBLISH_MODE || 'inbox' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          TOPIC_ARG=()
+          if [ -n "${{ inputs.topic }}" ]; then
+            TOPIC_ARG=(--topic "${{ inputs.topic }}")
+          fi
+          .venv/bin/python main.py "${TOPIC_ARG[@]}" --publish --output outputs/ghost-reel.mp4
+
+      - name: Clean temporary outputs
+        if: always()
+        run: rm -rf outputs
