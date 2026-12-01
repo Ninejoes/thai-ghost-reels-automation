@@ -566,8 +566,11 @@ def select_ghost_story(topic_prompt: str | None = None, api_key: str = "") -> Gh
     idx = (now.timetuple().tm_yday * 3 + slot_idx) % len(episodes)
 
     if topic_prompt and not api_key:
-        # Pick curated episode best matching prompt keywords or rotate cleanly
-        for ep in episodes:
-            if any(w in ep.title for w in re.findall(r"[\u0E00-\u0E7FA-Za-z0-9]{2,}", topic_prompt)):
-                return ep
+        tokens = re.findall(r"[\u0E00-\u0E7FA-Za-z0-9]{2,}", topic_prompt)
+        best_ep = max(
+            episodes,
+            key=lambda ep: sum(1 for w in tokens if w in ep.title or w in ep.summary),
+        )
+        if any(w in best_ep.title or w in best_ep.summary for w in tokens):
+            return best_ep
     return episodes[idx]

@@ -1,4 +1,4 @@
-"""Unit tests for Thai Ghost Reels story generator, 2D scene compositing, and publishers."""
+"""Unit tests for Thai Ghost Reels wide stage choreography, overlays, and publishers."""
 from __future__ import annotations
 
 import os
@@ -7,35 +7,33 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from engine.dark_scenes import prepare_composited_plate, resolve_story_scene_sequence
+from engine.dark_scenes import build_brand_hud_overlay, build_story_shot_plans
 from engine.ghost_story_generator import select_ghost_story
 from engine.publishers import build_youtube_ghost_metadata, publish_all_channels
 
 
 class GhostEngineTests(unittest.TestCase):
-    def test_select_curated_ghost_story_and_2d_scenes(self) -> None:
+    def test_wide_stage_choreography_and_hud_overlay(self) -> None:
         story = select_ghost_story()
         self.assertGreaterEqual(len(story.beats), 4)
         self.assertIn("#เรื่องผี", story.caption)
 
         repo_root = Path(__file__).resolve().parent.parent
-        scenes_dir = repo_root / "assets" / "scenes"
-        fonts_dir = repo_root / "assets" / "fonts"
-        scene_paths = resolve_story_scene_sequence(story, scenes_dir)
-        self.assertEqual(len(scene_paths), len(story.beats))
-        for p in scene_paths:
-            self.assertTrue(p.exists())
+        plans = build_story_shot_plans(story, repo_root / "assets")
+        self.assertEqual(len(plans), len(story.beats))
+        self.assertTrue(all(p.stage_path.exists() for p in plans))
+        self.assertTrue(any(p.hero_char and p.hero_char.exists() for p in plans))
+        self.assertTrue(any(p.ghost_char and p.ghost_char.exists() for p in plans))
 
         with tempfile.TemporaryDirectory() as tmp:
-            out_png = Path(tmp) / "cover.png"
-            prepare_composited_plate(
-                scene_paths[0],
-                out_png,
-                fonts_dir=fonts_dir,
+            hud_png = Path(tmp) / "hud.png"
+            build_brand_hud_overlay(
+                hud_png,
+                fonts_dir=repo_root / "assets" / "fonts",
                 cover_title=story.title,
                 cover_category=story.category,
             )
-            self.assertTrue(out_png.exists() and out_png.stat().st_size > 10_000)
+            self.assertTrue(hud_png.exists() and hud_png.stat().st_size > 5_000)
 
     def test_youtube_metadata_limits(self) -> None:
         story = select_ghost_story()
