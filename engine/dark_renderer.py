@@ -5,6 +5,7 @@ import logging
 import subprocess
 from pathlib import Path
 
+from engine.ai_illustrator import generate_story_beat_images
 from engine.dark_scenes import compose_still_scene_frame, resolve_cohesive_still_scenes
 from engine.ghost_story_generator import GhostStory
 
@@ -32,7 +33,7 @@ def render_ghost_video(
 ) -> Path:
     """Renders 1080x1920 still-illustrated Ghost Reel changing cleanly at every beat."""
     scenes_dir = fonts_dir.parent / "scenes"
-    scene_paths = resolve_cohesive_still_scenes(story, scenes_dir)
+    scene_paths = generate_story_beat_images(story, work_dir) or resolve_cohesive_still_scenes(story, scenes_dir)
 
     concat_list = work_dir / "audio_concat.txt"
     concat_list.write_text("\n".join(f"file '{p.resolve()}'" for p in beat_audios), encoding="utf-8")

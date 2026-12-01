@@ -32,6 +32,7 @@ class GhostBeat:
     icon_name: str
     highlight_lines: list[str]
     spoken_script: str
+    visual_prompt: str = ""
 
 
 @dataclass
@@ -95,6 +96,47 @@ def build_ghost_caption(
     )
 
 
+CURATED_VISUAL_PROMPTS: dict[tuple[str, str], str] = {
+    ("กระสือ", "hook"): "Young Thai village woman hanging white shirts on a bamboo clothesline outside a warm wooden Thai stilt house at golden sunset twilight, glancing nervously over her shoulder",
+    ("กระสือ", "origin"): "Elder Thai grandmother sitting inside a warm wooden Thai room lit by golden oil lamp passing a glowing ceremonial bowl to a young Thai woman in calm twilight shadows",
+    ("กระสือ", "belief"): "Thai folklore illustration of the glowing ghostly Krasue female head floating softly above tropical banana trees in warm dusk twilight sky with faint ethereal emerald light wisps, traditional wooden houses below",
+    ("กระสือ", "taboo"): "Young Thai villager hurriedly taking white shirts off a clothesline and placing thorny Ziziphus jujube branches along a wooden stilt house veranda in warm amber sunset light",
+    ("กระสือ", "outro"): "Calm traditional Thai village wooden house porch at warm twilight sunset with glowing golden lantern, young Thai storyteller sitting thoughtfully looking at viewer",
+    ("ปอบ", "hook"): "Traditional Thai village elder mystic lighting incense sticks inside a warm terracotta wooden shrine room with ancient palm-leaf scripture manuscript and golden candlelight",
+    ("ปอบ", "origin"): "Serious Thai folk healer monk or elder teaching spells from an old palm-leaf book inside a warm wooden hall bathed in golden sunset rays through slatted windows",
+    ("ปอบ", "belief"): "Tense twilight scene of a villager with shadowed glowing eyes peering cautiously out from behind a wooden doorway inside an Isan Thai village house",
+    ("ปอบ", "taboo"): "Thai village shaman doctor holding sacred white cotton thread and fresh aromatic herbal ginger roots (wan-fai) in warm glowing torchlight outside a village home",
+    ("ปอบ", "outro"): "Warm golden sunset over serene traditional Isan Thai wooden village houses and rice fields with gentle evening lantern glow",
+    ("เคาะจาน", "hook"): "Young Thai boy tapping a ceramic rice bowl with a metal spoon at an old wooden family dinner table in warm evening candlelight while an elder gently raises a hand to stop him",
+    ("เคาะจาน", "origin"): "Folklore illustration of a tall thin giant Preta ghost silhouette towering beside a golden Thai temple pagoda against a warm amber-indigo sunset sky, villagers looking up in awe",
+    ("เคาะจาน", "belief"): "Quiet Thai wooden house courtyard at dusk with warm kitchen window glow and faint mist drifting near an empty wooden dining bench outside",
+    ("เคาะจาน", "taboo"): "Thai family eating respectfully together on a woven mat in warm golden lamp light pouring clean ceremonial water (kruat nam) over a brass tray",
+    ("เคาะจาน", "outro"): "Serene ancient Thai temple stupa beside a golden twilight river reflecting sunset clouds, peaceful atmospheric storybook vibe",
+    ("ตานี", "hook"): "Traditional Thai wooden stilt house with lush wild banana palm trees growing right beside a warm sunlit bedroom window in late afternoon",
+    ("ตานี", "origin"): "Graceful Thai female spirit Nang Tani dressed in soft pale-green traditional sabai standing gently beside blooming banana blossom under silver-gold moonlight",
+    ("ตานี", "belief"): "Thai villagers tying colorful three-color silk ribbons and placing flower garlands respectfully around a tall wild banana tree trunk at warm dusk",
+    ("ตานี", "taboo"): "Moonlit shadows of tall banana leaves swaying playfully across wooden floorboards outside a traditional Thai bedroom window",
+    ("ตานี", "outro"): "Calm Thai riverside garden with banana palms, glowing golden paper lantern on wooden porch, warm sunset sky",
+    ("กองกอย", "hook"): "Experienced Thai forest tracker kneeling with a brass lantern in warm jungle dusk looking down closely at small muddy footprints pointing backward on a forest trail",
+    ("กองกอย", "origin"): "Small mysterious jungle spirit silhouette standing on one leg among mossy tropical trees and bamboo thickets in golden twilight forest mist",
+    ("กองกอย", "belief"): "Two Thai campers sleeping tucked neatly beside a warm crackling campfire in a bamboo shelter inside a deep tropical forest at twilight",
+    ("กองกอย", "taboo"): "Forest hunter tying hiking boots pointing outward beside a warm campfire glow while mist rolls softly across fern leaves",
+    ("กองกอย", "outro"): "Sunlight and warm evening mist filtering through tall ancient Thai forest trees above a winding wooden trail",
+    ("กระจก", "hook"): "Young Thai woman standing in front of an ornate carved wooden bedroom mirror holding a wooden comb in warm flickering amber candlelight",
+    ("กระจก", "origin"): "Old Thai bedroom at dusk with subtle eerie reflection showing a faint pale shadow behind a young person standing before an antique wooden dressing mirror",
+    ("กระจก", "belief"): "Close-up of warm flickering oil lamp flame casting dramatic long moving shadows across traditional teak wood walls and carved mirror frame",
+    ("กระจก", "taboo"): "Elderly Thai grandmother gently draping a clean cream cloth cover over a tall standing wooden bedroom mirror before bedtime in warm lantern glow",
+    ("กระจก", "outro"): "Peaceful quiet Thai wooden bedroom bathed in warm twilight glow with soft window curtains and a covered mirror",
+}
+
+
+def _lookup_visual_prompt(title: str, beat_id: str, headline: str, cue: str) -> str:
+    for (kw, bid), prompt in CURATED_VISUAL_PROMPTS.items():
+        if kw in title and bid == beat_id:
+            return prompt
+    return f"{headline}, {cue}, traditional Thai village twilight folklore scene with expressive Thai character"
+
+
 def _curated_episodes() -> list[GhostStory]:
     episodes: list[GhostStory] = []
 
@@ -116,6 +158,7 @@ def _curated_episodes() -> list[GhostStory]:
                 icon_name=icon,
                 highlight_lines=lines,
                 spoken_script=script,
+                visual_prompt=_lookup_visual_prompt(title, bid, hl, cue),
             )
             for bid, badge, hl, cue, icon, lines, script in beats_data
         ]
@@ -497,10 +540,11 @@ def _generate_gemini_ghost_story(topic_prompt: str, api_key: str) -> GhostStory 
         "สร้างบทเล่าเรื่องความยาว ~55-70 วินาที แบ่ง 5 ช่วง (hook, origin, belief, taboo, outro) "
         "hook ต้องเปิดด้วยคำถามหรือความเชื่อที่คนสงสัยทันที ห้ามทักทาย "
         "icon_name เลือกจาก: krasue, village, night_path, shrine, lantern, river, mirror "
-        "ตอบเป็น JSON เท่านั้น: "
+        "ตอบเป็น JSON เท่านั้น (ใส่ visual_prompt เป็นภาษาอังกฤษบรรยายฉากตัวละครที่กำลังทำกิริยานั้นชัดเจนทุกช่วง): "
         '{"title":"...","category":"ตำนานผีไทย|ความเชื่อโบราณ|ตำนานพื้นบ้าน",'
         '"theme":"crimson|spectral|ember","summary":"...","clues":["...","...","..."],'
         '"beats":[{"beat_id":"hook","badge":"...","headline":"...","visual_cue":"...",'
+        '"visual_prompt":"Young Thai village woman hanging clothes outside wooden stilt house at golden sunset, worried look",'
         '"icon_name":"village","highlight_lines":["...","..."],"spoken_script":"..."}]}'
     )
     try:
@@ -526,6 +570,7 @@ def _generate_gemini_ghost_story(topic_prompt: str, api_key: str) -> GhostStory 
                 icon_name=str(b.get("icon_name", "village")),
                 highlight_lines=[str(x) for x in b.get("highlight_lines", [])[:2]],
                 spoken_script=str(b.get("spoken_script", "")),
+                visual_prompt=str(b.get("visual_prompt", "")),
             )
             for idx, b in enumerate(data.get("beats", [])[:5])
         ]
