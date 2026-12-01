@@ -101,20 +101,7 @@ jobs:
           fi
           if [ -n "${{ inputs.prebuilt_asset_url }}" ]; then
             mkdir -p outputs
-            GH_TOKEN="${{ secrets.GH_PAT }}" ASSET_URL="${{ inputs.prebuilt_asset_url }}" .venv/bin/python - << 'PY'
-            import os, requests
-            r1 = requests.get(
-                os.environ["ASSET_URL"],
-                headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}", "Accept": "application/octet-stream"},
-                allow_redirects=False, timeout=30,
-            )
-            dl_url = r1.headers.get("Location") if r1.is_redirect else os.environ["ASSET_URL"]
-            with requests.get(dl_url, stream=True, timeout=120) as r2:
-                r2.raise_for_status()
-                with open("outputs/ghost-reel.mp4", "wb") as f:
-                    for chunk in r2.iter_content(1024 * 1024):
-                        f.write(chunk)
-            PY
+            GH_TOKEN="${{ secrets.GH_PAT }}" ASSET_URL="${{ inputs.prebuilt_asset_url }}" .venv/bin/python -c "import os, requests; r1=requests.get(os.environ['ASSET_URL'], headers={'Authorization': 'Bearer '+os.environ['GH_TOKEN'], 'Accept': 'application/octet-stream'}, allow_redirects=False, timeout=30); u=r1.headers.get('Location') if r1.is_redirect else os.environ['ASSET_URL']; r2=requests.get(u, stream=True, timeout=120); r2.raise_for_status(); open('outputs/ghost-reel.mp4','wb').write(r2.content)"
             .venv/bin/python main.py "${TOPIC_ARG[@]}" --publish-prebuilt outputs/ghost-reel.mp4
           else
             .venv/bin/python main.py "${TOPIC_ARG[@]}" --publish --output outputs/ghost-reel.mp4
