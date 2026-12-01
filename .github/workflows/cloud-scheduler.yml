@@ -3,10 +3,8 @@ name: Ghost Cloud Auto-Publish Scheduler (24/7 Relay)
 on:
   workflow_dispatch:
   schedule:
-    # Backup watchdog ticks ~45 min before nightly Bangkok ghost slots (19:45, 21:30, 23:00 ICT)
-    - cron: '0 12 * * *'
-    - cron: '45 13 * * *'
-    - cron: '15 15 * * *'
+    # Single daily watchdog tick ~45 min before nightly 20:30 ICT prime-time long ghost episode
+    - cron: '45 12 * * *'
 
 permissions:
   contents: read
@@ -40,8 +38,8 @@ jobs:
           bkk_now = now + datetime.timedelta(hours=7)
           print(f"[Ghost Scheduler] Bangkok now: {bkk_now.strftime('%Y-%m-%d %H:%M:%S')} ICT", flush=True)
 
-          # Nighttime peak horror slots in Bangkok (UTC+7): 19:45, 21:30, 23:00 -> UTC: 12:45, 14:30, 16:00
-          slot_hours_utc = [(12, 45), (14, 30), (16, 0)]
+          # Single daily peak horror prime-time slot in Bangkok (UTC+7): 20:30 ICT -> 13:30 UTC
+          slot_hours_utc = [(13, 30)]
           candidates = []
           for day_offset in (0, 1):
               base_date = (now + datetime.timedelta(days=day_offset)).date()

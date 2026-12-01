@@ -55,6 +55,9 @@ def infer_ghost_seo_hashtags(title: str, category: str) -> list[str]:
     text = f"{title} {category}".lower()
     tags = ["#ตำนานผีไทย", "#ความเชื่อโบราณ"]
     topic_map = [
+        (("ผ่าจ้าน", "ล้านนา", "ตัดขาด"), ["#พิธีผ่าจ้าน", "#ความเชื่อล้านนา"]),
+        (("เสือสมิง", "เขาขวาง", "สมิง"), ["#เสือสมิง", "#เรื่องเล่าพรานป่า"]),
+        (("หมอผี", "โหงพราย", "คาถา"), ["#หมอผี", "#อาคมโบราณ"]),
         (("กระสือ", "ลอย", "ตากผ้า"), ["#ผีกระสือ", "#ตำนานพื้นบ้าน"]),
         (("ปอบ", "ผิดครู", "ว่าน"), ["#ผีปอบ", "#ความเชื่ออีสาน"]),
         (("ตานี", "กล้วย", "นางตานี"), ["#นางตานี", "#ต้นกล้วยตานี"]),
@@ -97,6 +100,22 @@ def build_ghost_caption(
 
 
 CURATED_VISUAL_PROMPTS: dict[tuple[str, str], str] = {
+    ("หมอผี", "hook"): "Moody twilight inside an old rural Thai teak house shrine room lit by brass oil lamps, elderly Thai folk spirit doctor (Mor Phi) wearing traditional indigo cotton shirt facing flickering shadow over ancient palm-leaf scripture",
+    ("หมอผี", "origin"): "Close-up of weathered Thai shaman hands carving sacred Thai Yantra script onto dried palm leaves with brass stylus beside beeswax candles, jasmine garland, and betel leaf tray",
+    ("หมอผี", "story_setup"): "Young Thai villager named Somchai wearing faded dark cotton shirt standing at midnight outside an ancient wooden Thai temple crematorium surrounded by tall banyan tree roots and soft mist",
+    ("หมอผี", "escalation"): "Inside dim Thai wooden stilt house bedroom at dusk, earthenware altar jar draped with red cloth glowing faintly beside extinguished incense sticks while villager watches anxiously from doorway",
+    ("หมอผี", "ritual_prep"): "Thai village elder ritual master pouring holy lustral water (nam mon) from carved brass alms bowl onto white cotton thread stretched across rustic wooden floor past earthen jar",
+    ("หมอผี", "climax"): "Tense climax inside Thai wooden pavilion: wind gusts blowing out altar candles, white sacred thread trembling between Somchai and elderly master holding sacred brass dagger",
+    ("หมอผี", "meaning"): "Elderly Thai village master sitting calmly on wooden temple porch at warm morning sunrise speaking gently to young villager holding floral incense tray, serene golden light",
+    ("หมอผี", "outro"): "Peaceful wide twilight view of rural Thai village stilt house silhouette and ancient temple Chedi under deep amber sunset sky, calm golden glow",
+    ("ผ่าจ้าน", "hook"): "Open wooden teak window of a northern Thai stilt house at golden-orange twilight dusk, faint translucent ghostly male silhouette standing quietly beside a bamboo fence and clay water jar outside",
+    ("ผ่าจ้าน", "origin"): "Close-up of weathered tan hands of an elderly northern Thai ritual master in white linen robe tying white sacred cotton thread (sai sin) over folded green banana leaves, incense sticks and terracotta bowl inside a wooden Thai pavilion",
+    ("ผ่าจ้าน", "story_setup"): "Khamkaew, a young rural Thai village woman with warm tan skin wearing cotton khao krasao blouse and pha thung sarong, sitting nervously hugging her knees on a woven reed mat inside a dim wooden bedroom looking at a closed wooden door",
+    ("ผ่าจ้าน", "escalation"): "Uncle Man, a middle-aged Thai villager wearing blue mohom shirt and pha khao ma waistcloth holding a glowing bamboo oil torch outside looking at faint muddy footprints climbing wooden stilt house stairs past banana trees",
+    ("ผ่าจ้าน", "ritual_prep"): "Courtyard outside a rural Thai wooden stilt house at dusk lit by warm flickering torches, elderly white-clad Thai ritual elder chanting with palms together over banana-leaf offerings and white cotton thread stretched from the house stairs",
+    ("ผ่าจ้าน", "climax"): "Dramatic low-angle Thai folklore shot: traditional Thai ceremonial blade cleanly slicing taught white sacred cotton thread and a banana stem in half mid-air surrounded by warm orange candlelight smoke outside wooden house stairs",
+    ("ผ่าจ้าน", "meaning"): "Khamkaew, rural Thai woman in traditional pha thung skirt and pale blouse bowing peacefully with palms together in front of a golden northern Thai Buddhist temple viharn under soft warm morning sunlight",
+    ("ผ่าจ้าน", "outro"): "Peaceful wide twilight view of rural northern Thai wooden stilt houses beside golden rice paddies and palm silhouettes under warm terracotta sunset clouds, quiet glowing lantern on porch",
     ("กระสือ", "hook"): "Young Thai village woman hanging white shirts on a bamboo clothesline outside a warm wooden Thai stilt house at golden sunset twilight, glancing nervously over her shoulder",
     ("กระสือ", "origin"): "Elder Thai grandmother sitting inside a warm wooden Thai room lit by golden oil lamp passing a glowing ceremonial bowl to a young Thai woman in calm twilight shadows",
     ("กระสือ", "belief"): "Thai folklore illustration of the glowing ghostly Krasue female head floating softly above tropical banana trees in warm dusk twilight sky with faint ethereal emerald light wisps, traditional wooden houses below",
@@ -173,6 +192,178 @@ def _curated_episodes() -> list[GhostStory]:
                 beats=beats,
             )
         )
+
+    add_ep(
+        title="อาคมหมอผี & โหงพราย คืออะไร? เปิดความเชื่อเรื่องเล่นของที่ไม่มีวันถอยหลังได้",
+        category="ความเชื่อโบราณ",
+        theme="crimson",
+        summary="เจาะลึกความเชื่อเรื่องหมอผี การเลี้ยงพราย และกฎเหล็กของคนเล่นอาคมโบราณ ทำไมคำสารภาพของหมอผีจึงมักจบลงด้วยคำเตือนเดียวกัน",
+        clues=[
+            "ความเชื่อเรื่องโหงพราย เกิดจากการผูกวิญญาณผู้ตายโหงไว้ใช้งานตามสายไสยศาสตร์",
+            "คนเล่นอาคมต้องถือศีลและข้อห้ามอย่างเคร่งครัด หากผิดครูของจะย้อนเข้าตัว",
+            "สุดท้ายหมอผีโบราณจำนวนมากเลือกทิ้งอาคม เพราะรู้ว่าเวรกรรมไม่มีทางหนีพ้น",
+        ],
+        beats_data=[
+            (
+                "hook",
+                "ตำนานไสยศาสตร์ไทย",
+                "ทำไมหมอผีตัวจริงถึงกลัววันหมดอายุของอาคม?",
+                "ห้องบูชาเรือนไทยแสงตะเกียงกับใบลานเก่า",
+                "shrine",
+                ["อาคมช่วยสมหวังได้ชั่วคราว", "แต่เบื้องหลังอาจมีราคาที่ต้องจ่ายตลอดชีวิต"],
+                "เคยสงสัยไหมครับว่า ทำไมหมอผีผู้มีอาคมแก่กล้าในเรื่องเล่าโบราณ เกือบทุกคนมักพูดคำเดียวกันในบั้นปลายชีวิตว่า หากย้อนเวลากลับไปได้ จะไม่ขอยุ่งเกี่ยวกับสายดำเด็ดขาด เรื่องนี้ซ่อนความเชื่อน่าขนลุกเรื่องโหงพรายเอาไว้ครับ",
+            ),
+            (
+                "origin",
+                "ที่มาความเชื่อ",
+                "‘โหงพราย’ กับวิชาผูกวิญญาณในตำราโบราณ",
+                "มือหมอผีจารอักขระบนใบลานข้างพานบูชา",
+                "lantern",
+                ["เชื่อกันว่าโหงพรายคือวิญญาณที่ตายก่อนวัยอันควร", "ถูกนำมาเลี้ยงด้วยเครื่องเซ่นเพื่อใช้งานทางไสยศาสตร์"],
+                "ตามตำราความเชื่อพื้นบ้านของไทย คำว่า โหงพราย หมายถึงวิญญาณผู้เสียชีวิตอย่างกะทันหันหรือยังติดห่วงทางโลก หมอผีสายมืดสมัยก่อนมักใช้มนต์คาถาและเครื่องเซ่นผูกจิตเอาไว้ เพื่อช่วยเฝ้าบ้าน ช่วยค้าขาย หรือส่งไปทำร้ายศัตรู",
+            ),
+            (
+                "story_setup",
+                "เรื่องเล่าเตือนใจ",
+                "คืนที่ ‘สมชาย’ ขอลองของต้องห้ามหลังเมรุร้าง",
+                "สมชายยืนหน้าเมรุวัดไทยท่ามกลางหมอกสลัว",
+                "village",
+                ["ความอยากลองวิชาบังตา", "นำไปสู่คำสาบานที่ผูกชีวิตไว้กับเงามืด"],
+                "เรื่องเล่าคล้ายกันนี้มักเริ่มต้นจากความอยากได้ใคร่มี เหมือนเรื่องของ สมชาย ชายหนุ่มในหมู่บ้านริมน้ำ ที่แอบไปขอเรียนวิชาปลุกพรายจากอาจารย์เฒ่าหลังวัดร้าง เพื่อหวังให้ช่วยพลิกชีวิตจากความยากจนภายในชั่วข้ามคืน",
+            ),
+            (
+                "escalation",
+                "จุดเริ่มต้นหายนะ",
+                "เมื่อของที่เลี้ยงไว้เริ่มทวงสัญญาในความมืด",
+                "ตุ่มน้ำและหิ้งบูชาผ้าแดงในห้องเรือนไม้สลัว",
+                "night_path",
+                ["แรกๆ ทุกอย่างดูสมหวังเร็วผิดปกติ", "แต่ไม่นานคนในบ้านเริ่มได้ยินเสียงกระซิบยามวิกาล"],
+                "ช่วงแรกสมชายได้โชคลาภและเงินทองมาอย่างน่าอัศจรรย์ แต่กฎเหล็กของหมอผีคือ ห้ามลืมเซ่นไหว้และห้ามผิดศีลข้อห้ามเด็ดขาด ทันทีที่สมชายเผลอละเลยในวันพระ ธูปบนหิ้งผ้าแดงก็ดับวูบ พร้อมเสียงฝีเท้าเดินวนรอบเสาเรือนตลอดทั้งคืน",
+            ),
+            (
+                "ritual_prep",
+                "พิธีถอนอาคม",
+                "การขอขมาครูและล้างน้ำมนต์ศักดิ์สิทธิ์",
+                "พ่อครูทำพิธีน้ำมนต์ขันทองเหลืองและด้ายสายสิญจน์",
+                "shrine",
+                ["การปล่อยสิ่งที่เลี้ยงไว้ไม่ใช่เรื่องง่าย", "ต้องทำพิธีถอนครูและขออโหสิกรรมอย่างถูกต้อง"],
+                "เมื่อทนแรงกดดันไม่ไหว สมชายต้องไปกราบขอความช่วยเหลือจากพ่อครูสายขาวให้นำน้ำมนต์ธรณีสารมาพรมล้าง และโยงด้ายสายสิญจน์ทำพิธีขอขมาปลดปล่อยดวงวิญญาณที่ผูกพันกันไว้ให้ออกจากเรือน",
+            ),
+            (
+                "climax",
+                "วินาทีแตกหัก",
+                "สายสิญจน์สั่นไหวท่ามกลางแรงลมยามดึก",
+                "แสงเทียนดับวูบและด้ายสายสิญจน์สั่นสะท้านหน้าแท่นพิธี",
+                "lantern",
+                ["ตามความเชื่อ การปลดปล่อยอาจเกิดแรงปะทะ", "ผู้ที่เคยใช้ชีวิตผู้อื่นย่อมต้องชดใช้ด้วยใจที่หวาดกลัว"],
+                "เล่ากันว่าทันทีที่สวดถอนอาคม ลมหนาวที่ไม่รู้ทิศพัดเข้ามาดับเทียนแท่นพิธีจนเกือบมืดสนิท ด้ายสายสิญจน์ตึงสั่นราวกับมีคนดึงยื้อไว้ ก่อนจะขาดผึงลงพร้อมความเงียบงันที่ทิ้งบทเรียนราคาแพงไว้ให้ผู้เกี่ยวข้องจำไม่ลืม",
+            ),
+            (
+                "meaning",
+                "แก่นธรรมโบราณ",
+                "เหตุผลที่คนโบราณห้ามยุ่งเกี่ยวกับ ‘ของเข้าตัว’",
+                "พ่อครูนั่งสนทนาสอนสมชายบนชานเรือนวัดยามเช้า",
+                "river",
+                ["ไม่มีทางลัดใดที่ได้มาโดยไม่ต้องแลกเปลี่ยน", "สติและความสุจริตคือเกราะคุ้มครองที่ดีที่สุด"],
+                "สุดท้ายแล้ว คำสารภาพของหมอผีในทุกยุคทุกสมัยมักลงเอยด้วยบทเรียนเดียวกันครับ ว่าไสยศาสตร์อาจทำให้ใจคนฮึกเหิมได้ชั่วคราว แต่ไม่มีทางเอาชนะกฎแห่งกรรมได้ การใช้ชีวิตด้วยสติและไม่เบียดเบียนใคร คือเกราะป้องกันที่แข็งแกร่งที่สุด",
+            ),
+            (
+                "outro",
+                "ชวนคิดก่อนนอน",
+                "หากได้ยินเรื่องเตือนใจเรื่องเล่นของ คุณคิดอย่างไร?",
+                "ภาพมุมกว้างเรือนไม้ไทยกับเจดีย์วัดยามอาทิตย์ตก",
+                "village",
+                ["พิมพ์ความเห็นของคุณไว้ในคอมเมนต์", "กดติดตามไว้ฟังตำนานความเชื่อตอนต่อไป"],
+                "แล้วคุณล่ะครับ คิดว่าเรื่องเล่าเตือนใจของหมอผีโบราณ ซ่อนบทเรียนอะไรให้คนยุคนี้บ้าง ลองพิมพ์คุยกันในคอมเมนต์นะครับ แล้วพบกันใหม่ตอนหน้าครับ",
+            ),
+        ],
+    )
+
+    add_ep(
+        title="พิธีผ่าจ้าน คืออะไร? ทำไมคนโบราณต้องทำพิธี “ตัดขาด” คนเป็นกับคนตาย",
+        category="ความเชื่อล้านนา",
+        theme="crimson",
+        summary="เปิดตำนานพิธีกรรมเก่าแก่ของชาวเหนือ ที่จัดขึ้นเพื่อตัดสายใยอาลัยระหว่างวิญญาณผู้ล่วงลับกับคนในครอบครัว",
+        clues=[
+            "คำว่า 'จ้าน' ในภาษาเหนือหมายถึงการสับตัดหรือแยกออกจากกันอย่างเด็ดขาด",
+            "เชื่อว่าหากคนตายยังห่วงเรือน หรือคนเป็นร้องไห้เรียกหาไม่หยุด จะเกิดเคราะห์ร้าย",
+            "แฝงกุศโลบายลึกซึ้งเพื่อเยียวยาใจให้คนที่ยังอยู่ยอมรับความจริงและเดินหน้าต่อ",
+        ],
+        beats_data=[
+            (
+                "hook",
+                "ความเชื่อล้านนา",
+                "เคยได้ยินคำว่า ‘พิธีผ่าจ้าน’ ไหมครับ?",
+                "หน้าต่างเรือนไม้สักยามโพล้เพล้และเงาร่างที่ชานบ้าน",
+                "village",
+                ["ต่อให้คนที่เรารักจะจากไปแล้ว", "แต่วิญญาณอาจยังไม่ยอมตัดใจจากคนเป็น"],
+                "เคยได้ยินคำว่า พิธีผ่าจ้าน ไหมครับ ชาวล้านนาสมัยโบราณเชื่อกันว่า ต่อให้คนที่เรารักจะจากโลกนี้ไปแล้ว แต่บางครั้งดวงวิญญาณของเขากลับยังไม่ยอมตัดใจจากคนเป็น และยังวนเวียนกลับมาหาที่เรือนเดิมทุกค่ำคืน",
+            ),
+            (
+                "origin",
+                "รากความหมายโบราณ",
+                "คำว่า ‘จ้าน’ แปลว่าอะไรในภาษาเหนือ?",
+                "มือพ่อหนานมัดด้ายสายสิญจน์และขันดอกไม้ล้านนา",
+                "shrine",
+                ["'จ้าน' ในภาษาเหนือแปลว่า สับ ตัด หรือแยกขาด", "คือการตัดสายสัมพันธ์สองภพภูมิออกจากกัน"],
+                "คำว่า จ้าน ในภาษาถิ่นเหนือ แปลว่า ขาด ตัด หรือแยกออกจากกันครับ พิธีผ่าจ้าน จึงหมายถึงพิธีกรรมศักดิ์สิทธิ์ของหมอเมือง ที่ทำขึ้นเพื่อสับตัดสายใยความผูกพันระหว่างวิญญาณผู้ตาย กับครอบครัวที่ยังมีชีวิตอยู่ ให้แยกทางกันเดินอย่างเด็ดขาด",
+            ),
+            (
+                "story_setup",
+                "เรื่องเล่าชาวบ้าน",
+                "เสียงเดินบนชานเรือนของ ‘คำแก้ว’ หลังคืนเผา",
+                "คำแก้วหญิงชาวบ้านนั่งกอดเข่าในเรือนไม้สลัว",
+                "krasue",
+                ["หลังสามีจากไปกะทันหัน", "ทุกตีสองจะมีเสียงคนเดินหยุดหน้าห้องนอน"],
+                "เล่ากันว่าเหตุการณ์ทำนองนี้มักเกิดกับบ้านที่สูญเสียคนรักไปอย่างกะทันหัน เหมือนเรื่องของ คำแก้ว หญิงชาวบ้านในหมู่บ้านริมดอย หลังงานศพสามีผ่านไปได้สามคืน ทุกช่วงเวลาตีสอง เธอมักจะได้ยินเสียงฝีเท้าเดินขึ้นบันไดเรือนไม้ แล้วมาหยุดนิ่งอยู่หน้าประตูห้องนอนเสมอ",
+            ),
+            (
+                "escalation",
+                "ลางบอกเหตุ",
+                "ทำไมคนโบราณจึงกลัวสายใยที่ยังไม่ขาด?",
+                "ลุงมั่นถือคบไฟส่องรอยเท้าเปื้อนดินบนบันไดไม้",
+                "lantern",
+                ["คนตายที่ห่วงเรือนจะไม่ยอมไปผุดไปเกิด", "ส่วนคนเป็นมักล้มป่วยและซูบผอมลงอย่างหาสาเหตุไม่ได้"],
+                "ลุงมั่น เพื่อนบ้านเก่าแก่ที่เดินถือไต้มาดูรอยดินบนชานเรือนรีบเตือนคำแก้วทันทีครับ เพราะคนเฒ่าคนแก่เชื่อว่า หากคนตายยังห่วงเรือน ห่วงลูกเมีย หรือคนเป็นยังร้องไห้คร่ำครวญเรียกหาไม่หยุด สายใยอาลัยนั้นจะกลายเป็นบ่วงผูกให้คนเป็นเจ็บป่วย ซูบผอมลงทุกวัน",
+            ),
+            (
+                "ritual_prep",
+                "ตระเตรียมพิธีกรรม",
+                "เครื่องสังเวยใบตองและด้ายสายสิญจน์",
+                "พ่อหนานนุ่งขาวประกอบพิธีลานหน้าเรือนไทยยามค่ำ",
+                "shrine",
+                ["เตรียมกระบอกไม้ไผ่ ใบตอง และด้ายสายสิญจน์", "ขึงโยงจากหน้าบันไดบ้านสู่ลานดิน"],
+                "เมื่อปล่อยไว้ไม่ได้ ผู้เฒ่าในหมู่บ้านจึงให้เชิญ พ่อหนาน หมอทำพิธีมาทำพิธีผ่าจ้านที่ลานหน้าบ้านก่อนฟ้าสาง พ่อหนานจะเตรียมกระทงใบตอง อาหารคาวหวาน กระบอกไม้ไผ่ และโยงด้ายสายสิญจน์สีขาวจากขอบประตูเรือนลงมาถึงกลางลานดิน",
+            ),
+            (
+                "climax",
+                "วินาทีตัดขาด",
+                "“ทางใครทางมัน อย่าได้มาพัวพันกันอีก”",
+                "มีดพิธีฟันสายสิญจน์และก้านกล้วยขาดสะบั้นกลางควันธูป",
+                "night_path",
+                ["พ่อหนานฟันด้ายและก้านกล้วยขาดเป็นสองท่อน", "ประกาศส่งวิญญาณให้ไปสู่สุคติ"],
+                "พอถึงช่วงสำคัญ พ่อหนานจะสวดบอกกล่าวดวงวิญญาณให้อโหสิกรรมต่อกัน ก่อนจะหยิบมีดหมอฟันด้ายสายสิญจน์และก้านกล้วยให้ขาดสะบั้นเป็นสองท่อนต่อหน้าคนในบ้าน พร้อมกล่าวคำประกาศิตว่า ตั้งแต่นี้ไป ทางใครทางมัน อย่าได้ห่วงหาหรือมาพัวพันกันอีกเลย",
+            ),
+            (
+                "meaning",
+                "แก่นความเชื่อ",
+                "กุศโลบายปลอบใจให้ ‘คนเป็น’ ปล่อยวาง",
+                "คำแก้วพนมมือไหว้พระหน้าวิหารวัดล้านนายามเช้า",
+                "river",
+                ["ความน่ากลัวแท้จริงซ่อนความปรารถนาดีไว้", "ช่วยให้คนที่ยังอยู่ทำใจยอมรับความสูญเสีย"],
+                "มองผิวเผินพิธีผ่าจ้านอาจดูเด็ดขาดและน่ากลัว แต่ลึกๆ แล้ว คนโบราณซ่อนกุศโลบายทางจิตวิทยาไว้ได้อย่างงดงามครับ เพราะบางครั้งวิญญาณไม่ได้เป็นฝ่ายผูกมัดเราไว้ แต่ความโศกเศร้าและการไม่ยอมปล่อยวางของคนเป็นต่างหาก ที่ขังหัวใจเราไว้กับอดีต",
+            ),
+            (
+                "outro",
+                "ชวนคิดก่อนนอน",
+                "ความรักความห่วงใย ผูกเราข้ามภพได้จริงไหม?",
+                "วิวหมู่บ้านเรือนไทยริมทุ่งนายามอาทิตย์อัสดง",
+                "village",
+                ["พิมพ์มุมมองของคุณไว้ในคอมเมนต์", "กดติดตามไว้ฟังตำนานความเชื่อตอนต่อไป"],
+                "แล้วคุณล่ะครับ เชื่อไหมว่าความรักและความผูกพัน ยังสามารถผูกคนเป็นกับคนที่จากไปแล้วไว้ด้วยกันได้จริงไหม ลองพิมพ์เล่าความเชื่อหรือเรื่องเล่าแถวบ้านคุณไว้ในคอมเมนต์นะครับ แล้วพบกันใหม่ตอนหน้าครับ",
+            ),
+        ],
+    )
 
     add_ep(
         title="ผีกระสือคืออะไร? ทำไมโบราณถึงห้ามตากผ้าไว้นอกบ้านตอนกลางคืน",
@@ -532,29 +723,33 @@ def _curated_episodes() -> list[GhostStory]:
 
 
 def _generate_gemini_ghost_story(topic_prompt: str, api_key: str) -> GhostStory | None:
-    """Optionally asks Gemini to draft a DODI-style Thai folklore/ghost belief story."""
+    """Optionally asks Gemini to draft an 8-scene DODI-style authentic Thai folklore story (~2.5 min)."""
     if not api_key:
         return None
     system = (
-        "คุณคือนักเล่าตำนานผีไทย ความเชื่อโบราณ และที่มาข้อห้ามพื้นบ้าน สไตล์ช่องเล่าตำนาน (เช่น DODI ดูดิ) "
-        "สร้างบทเล่าเรื่องความยาว ~55-70 วินาที แบ่ง 5 ช่วง (hook, origin, belief, taboo, outro) "
+        "คุณคือนักเล่าตำนานผีไทย ความเชื่อโบราณ และที่มาข้อห้ามพื้นบ้าน สไตล์ช่องเล่าเรื่องยาว (เช่น DODI ดูดิ) "
+        "สร้างบทเล่าเรื่องความยาวประมาณ 2.2 - 2.7 นาที แบ่งเป็น 8 ฉากต่อเนื่อง: "
+        "(hook, origin, story_setup, escalation, ritual_prep, climax, meaning, outro) "
+        "ตั้งชื่อตัวละครชาวบ้านไทยที่มีชื่อจริง (เช่น คำแก้ว, ลุงมั่น, พ่อหนาน) และเล่าให้ต่อเนื่องเป็นเรื่องเดียวกัน "
         "hook ต้องเปิดด้วยคำถามหรือความเชื่อที่คนสงสัยทันที ห้ามทักทาย "
         "icon_name เลือกจาก: krasue, village, night_path, shrine, lantern, river, mirror "
-        "ตอบเป็น JSON เท่านั้น (ใส่ visual_prompt เป็นภาษาอังกฤษบรรยายฉากตัวละครที่กำลังทำกิริยานั้นชัดเจนทุกช่วง): "
-        '{"title":"...","category":"ตำนานผีไทย|ความเชื่อโบราณ|ตำนานพื้นบ้าน",'
+        "visual_prompt ต้องเป็นภาษาอังกฤษบรรยายฉากการ์ตูนไทยพื้นบ้าน 2D แบบละเอียดทุกฉาก (ห้ามอนิเมะญี่ปุ่นหรือบ้านจีน "
+        "ต้องระบุหน้าตาผิวสีแทน เสื้อผ้าไทย เช่น ผ้าถุง เสื้อม่อฮ่อม เสื้อคอกระเช้า และเรือนไม้ไทย/วัดไทยให้สอดคล้องกับคำพูดของฉากนั้นเป๊ะ) "
+        "ตอบเป็น JSON เท่านั้น: "
+        '{"title":"...","category":"ตำนานผีไทย|ความเชื่อโบราณ|ความเชื่อล้านนา|ตำนานพื้นบ้าน",'
         '"theme":"crimson|spectral|ember","summary":"...","clues":["...","...","..."],'
         '"beats":[{"beat_id":"hook","badge":"...","headline":"...","visual_cue":"...",'
-        '"visual_prompt":"Young Thai village woman hanging clothes outside wooden stilt house at golden sunset, worried look",'
+        '"visual_prompt":"Authentic rural Thai village woman wearing cotton pha thung sarong looking nervously outside wooden stilt house window at golden sunset",'
         '"icon_name":"village","highlight_lines":["...","..."],"spoken_script":"..."}]}'
     )
     try:
         resp = requests.post(
             f"{GEMINI_GENERATE_URL}?key={api_key}",
             json={
-                "contents": [{"parts": [{"text": f"{system}\n\nหัวข้อ: {topic_prompt}"}]}],
+                "contents": [{"parts": [{"text": f"{system}\n\nหัวข้อและแนว SEO: {topic_prompt}"}]}],
                 "generationConfig": {"responseMimeType": "application/json", "temperature": 0.85},
             },
-            timeout=25,
+            timeout=35,
         )
         if not resp.ok:
             logger.warning("Gemini folklore generation HTTP %s; using curated library", resp.status_code)
@@ -572,9 +767,9 @@ def _generate_gemini_ghost_story(topic_prompt: str, api_key: str) -> GhostStory 
                 spoken_script=str(b.get("spoken_script", "")),
                 visual_prompt=str(b.get("visual_prompt", "")),
             )
-            for idx, b in enumerate(data.get("beats", [])[:5])
+            for idx, b in enumerate(data.get("beats", [])[:10])
         ]
-        if len(beats) < 3:
+        if len(beats) < 5:
             return None
         title = str(data.get("title", topic_prompt)).strip()
         category = str(data.get("category", "ตำนานผีไทย")).strip()
@@ -595,16 +790,35 @@ def _generate_gemini_ghost_story(topic_prompt: str, api_key: str) -> GhostStory 
         return None
 
 
-def select_ghost_story(topic_prompt: str | None = None, api_key: str = "") -> GhostStory:
-    """Returns a dynamic Gemini folklore episode or non-repeating curated Thai ghost lore."""
-    if topic_prompt:
-        dynamic = _generate_gemini_ghost_story(topic_prompt, api_key=api_key)
+def select_ghost_story(
+    topic_prompt: str | None = None,
+    api_key: str = "",
+    use_seo: bool = True,
+) -> GhostStory:
+    """Runs SEO trend lookup (when topic_prompt is blank) then generates or picks a deep folklore story."""
+    episodes = _curated_episodes()
+    now = get_bangkok_now()
+    day_index = now.timetuple().tm_yday
+
+    effective_topic = (topic_prompt or "").strip()
+    seo_keyword = ""
+    if not effective_topic and use_seo:
+        try:
+            from engine.ghost_seo_researcher import pick_seo_ghost_topic
+
+            seo_pick = pick_seo_ghost_topic(gemini_key=api_key, day_index=day_index)
+            effective_topic = str(seo_pick.get("topic", "")).strip()
+            seo_keyword = str(seo_pick.get("matched_keyword", "")).strip()
+            logger.info("SEO topic selected [%s]: %s", seo_pick.get("source", "seo"), effective_topic)
+        except Exception as exc:
+            logger.warning("SEO lookup failed (%s); falling back to curated rotation.", exc)
+
+    if effective_topic:
+        dynamic = _generate_gemini_ghost_story(effective_topic, api_key=api_key)
         if dynamic:
             return dynamic
 
-    episodes = _curated_episodes()
-    if topic_prompt and not api_key:
-        tokens = re.findall(r"[\u0E00-\u0E7FA-Za-z0-9]{2,}", topic_prompt)
+        tokens = re.findall(r"[\u0E00-\u0E7FA-Za-z0-9]{2,}", f"{seo_keyword} {effective_topic}")
         best_ep = max(
             episodes,
             key=lambda ep: sum(1 for w in tokens if w in ep.title or w in ep.summary),
@@ -612,7 +826,4 @@ def select_ghost_story(topic_prompt: str | None = None, api_key: str = "") -> Gh
         if any(w in best_ep.title or w in best_ep.summary for w in tokens):
             return best_ep
 
-    now = get_bangkok_now()
-    slot_idx = 0 if now.hour < 21 else (1 if now.hour == 21 or (now.hour == 22 and now.minute < 30) else 2)
-    idx = (now.timetuple().tm_yday * 3 + slot_idx) % len(episodes)
-    return episodes[idx]
+    return episodes[day_index % len(episodes)]

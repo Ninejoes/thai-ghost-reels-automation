@@ -11,8 +11,9 @@ from unittest.mock import MagicMock, patch
 
 from PIL import Image
 
-from engine.ai_illustrator import generate_story_beat_images
+from engine.ai_illustrator import STYLE_PREFIX, generate_story_beat_images
 from engine.dark_scenes import compose_still_scene_frame, resolve_cohesive_still_scenes
+from engine.ghost_seo_researcher import fetch_trending_ghost_topics
 from engine.ghost_story_generator import select_ghost_story
 from engine.publishers import build_youtube_ghost_metadata, publish_all_channels
 
@@ -68,6 +69,21 @@ class GhostEngineTests(unittest.TestCase):
         self.assertLessEqual(len(meta["snippet"]["title"]), 100)
         self.assertIn("#Shorts", meta["snippet"]["description"])
         self.assertEqual(meta["snippet"]["categoryId"], "24")
+
+    def test_seo_and_thai_cartoon_storyboard(self) -> None:
+        self.assertNotIn("anime", STYLE_PREFIX.lower())
+        self.assertNotIn("ghibli", STYLE_PREFIX.lower())
+        self.assertIn("thai", STYLE_PREFIX.lower())
+
+        story = select_ghost_story(topic_prompt="พิธีผ่าจ้าน")
+        self.assertIn("ผ่าจ้าน", story.title)
+        self.assertEqual(len(story.beats), 8)
+        self.assertTrue(all(b.visual_prompt for b in story.beats))
+
+        with patch("engine.ghost_seo_researcher.requests.get", side_effect=OSError("offline")):
+            trends = fetch_trending_ghost_topics(limit=5)
+        self.assertGreaterEqual(len(trends), 3)
+        self.assertEqual(trends[0]["matched_keyword"], "ผ่าจ้าน")
 
     def test_publish_skips_cleanly_without_secrets(self) -> None:
         story = select_ghost_story()
