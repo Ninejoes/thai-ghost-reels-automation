@@ -1,4 +1,4 @@
-"""Unit tests for cohesive still-scene Thai Ghost Reels & publishers."""
+"""Unit tests for Thai folklore ghost legends, still scenes, and publishers."""
 from __future__ import annotations
 
 import os
@@ -13,14 +13,16 @@ from engine.publishers import build_youtube_ghost_metadata, publish_all_channels
 
 
 class GhostEngineTests(unittest.TestCase):
-    def test_cohesive_still_scenes_and_hud(self) -> None:
-        story = select_ghost_story(topic_prompt="มินิมาร์ท")
+    def test_folklore_story_and_still_scenes(self) -> None:
+        story = select_ghost_story(topic_prompt="ผีกระสือ")
+        self.assertIn("กระสือ", story.title)
+        self.assertIn("#ผีกระสือ", story.caption)
+
         repo_root = Path(__file__).resolve().parent.parent
         paths = resolve_cohesive_still_scenes(story, repo_root / "assets" / "scenes")
         self.assertEqual(len(paths), len(story.beats))
         for p in paths:
             self.assertTrue(p.exists())
-            self.assertIn("minimart", p.name)
 
         with tempfile.TemporaryDirectory() as tmp:
             out_png = Path(tmp) / "cover.png"
