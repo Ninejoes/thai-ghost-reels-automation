@@ -134,7 +134,7 @@ def compose_still_scene_frame(
     scene_path: Path,
     out_png: Path,
     fonts_dir: Path,
-    watermark_text: str = "คลังหลอน",
+    watermark_text: str = "เงาร้อยเรื่อง",
     cover_title: str | None = None,
     cover_category: str | None = None,
 ) -> Path:

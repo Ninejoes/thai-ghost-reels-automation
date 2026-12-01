@@ -77,7 +77,7 @@ def render_ghost_video(
             scene_img,
             frame_png,
             fonts_dir=fonts_dir,
-            watermark_text="คลังหลอน",
+            watermark_text="เงาร้อยเรื่อง",
             cover_title=story.title if idx == 0 else None,
             cover_category=story.category if idx == 0 else None,
         )
