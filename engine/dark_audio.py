@@ -23,19 +23,28 @@ def synthesize_ghost_beat_audio(
     out_wav: Path,
     work_dir: Path,
     voice: str = "th-TH-NiwatNeural",
-    rate: str = "-7%",
-    pitch: str = "-3Hz",
+    rate: str = "-2%",
+    pitch: str = "-1Hz",
 ) -> Path:
-    """Synthesizes eerie slow-paced Thai narration to normalized 48kHz stereo WAV."""
+    """Synthesizes natural warm male Thai storytelling narration to 48kHz stereo WAV."""
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     tmp_mp3 = work_dir / f"{out_wav.stem}.mp3"
     asyncio.run(_edge_tts_save(text.strip(), tmp_mp3, voice=voice, rate=rate, pitch=pitch))
 
+    # Warm studio-mic EQ + subtle 18ms room ambience to remove harsh robotic TTS metallic resonance
+    af_chain = (
+        "highpass=f=75,"
+        "equalizer=f=180:width_type=q:width=1.2:g=3.0,"
+        "equalizer=f=3200:width_type=q:width=1.4:g=-3.5,"
+        "lowpass=f=9500,"
+        "aecho=0.8:0.88:18:0.12,"
+        "loudnorm=I=-16:TP=-1.5:LRA=11"
+    )
     subprocess.run(
         [
             "ffmpeg", "-y", "-v", "error",
             "-i", str(tmp_mp3),
-            "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
+            "-af", af_chain,
             "-ar", "48000", "-ac", "2",
             str(out_wav),
         ],
