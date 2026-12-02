@@ -781,6 +781,17 @@ def _story_system_prompt() -> str:
     )
 
 
+def _extract_cf_llm_text(payload: dict[str, Any]) -> str:
+    res = payload.get("result") or {}
+    if isinstance(res, dict):
+        if res.get("response"):
+            return str(res["response"])
+        choices = res.get("choices") or []
+        if choices and isinstance(choices[0], dict):
+            return str((choices[0].get("message") or {}).get("content", ""))
+    return ""
+
+
 def _generate_cf_ghost_story(topic_prompt: str) -> GhostStory | None:
     """Free Cloudflare Workers AI text fallback (~50 Neurons/story) when Gemini billing is disabled."""
     import os
@@ -790,7 +801,7 @@ def _generate_cf_ghost_story(topic_prompt: str) -> GhostStory | None:
     if not (acc and tok):
         return None
     system = _story_system_prompt()
-    for model in ("@cf/qwen/qwen2.5-72b-instruct", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"):
+    for model in ("@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-3.1-8b-instruct"):
         try:
             url = f"https://api.cloudflare.com/client/v4/accounts/{acc}/ai/run/{model}"
             r = requests.post(
@@ -809,7 +820,7 @@ def _generate_cf_ghost_story(topic_prompt: str) -> GhostStory | None:
             if not r.ok:
                 logger.warning("Cloudflare LLM %s HTTP %s", model, r.status_code)
                 continue
-            raw_text = str(r.json().get("result", {}).get("response", ""))
+            raw_text = _extract_cf_llm_text(r.json())
             parsed = _parse_ai_story_json(raw_text, topic_prompt)
             if parsed:
                 return parsed
