@@ -39,8 +39,11 @@ jobs:
 
       - name: Install ffmpeg and verify Chrome
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo timeout 420 apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 update
+            sudo timeout 420 apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version >/dev/null
           which google-chrome
 
       - name: Install Python dependencies

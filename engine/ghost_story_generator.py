@@ -726,10 +726,10 @@ def _parse_ai_story_json(raw_text: str, topic_prompt: str) -> GhostStory | None:
     cleaned = raw_text.strip()
     if cleaned.startswith("```"):
         cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.DOTALL).strip()
-    match = re.search(r"\{.*\}", cleaned, re.DOTALL)
-    if match:
-        cleaned = match.group(0)
-    data = json.loads(cleaned)
+    idx = cleaned.find("{")
+    if idx < 0:
+        return None
+    data, _ = json.JSONDecoder().raw_decode(cleaned[idx:])
     beats = [
         GhostBeat(
             beat_id=str(b.get("beat_id", f"b{idx}")),
