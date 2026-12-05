@@ -15,6 +15,8 @@ from typing import Any
 
 import requests
 
+from engine.history_store import collect_posted_signatures, detect_legend_key, is_story_duplicate
+
 logger = logging.getLogger(__name__)
 
 GEMINI_GENERATE_URL = (
@@ -146,6 +148,38 @@ CURATED_VISUAL_PROMPTS: dict[tuple[str, str], str] = {
     ("กระจก", "belief"): "Close-up of warm flickering oil lamp flame casting dramatic long moving shadows across traditional teak wood walls and carved mirror frame",
     ("กระจก", "taboo"): "Elderly Thai grandmother gently draping a clean cream cloth cover over a tall standing wooden bedroom mirror before bedtime in warm lantern glow",
     ("กระจก", "outro"): "Peaceful quiet Thai wooden bedroom bathed in warm twilight glow with soft window curtains and a covered mirror",
+    ("เสือสมิง", "hook"): "Misty dense northern Thai jungle trail at twilight blue hour, a veteran Thai hunter holding an oil lantern freezes as two amber tiger eyes gleam behind giant bamboo trunks",
+    ("เสือสมิง", "origin"): "Ancient Thai spirit master meditating beside a roaring jungle campfire surrounded by spirit offerings and glowing tiger paw prints pressed into wet clay",
+    ("เสือสมิง", "story_setup"): "Two Thai village hunters wearing indigo mohom shirts setting camp in raised bamboo treehouse (hang) overlooking deep mist-covered forest ravine at dusk",
+    ("เสือสมิง", "escalation"): "Below the wooden treehouse in thick midnight fog, a faint human silhouette carrying a dim lantern waves gently up toward the hunter calling softly by name",
+    ("เสือสมิง", "ritual_prep"): "Senior Thai forest tracker gripping a sacred silver-tipped bullet and white sai sin thread tightly around his wrist atop the bamboo shelter as wind howls",
+    ("เสือสมิง", "climax"): "Terrifying mid-air shift in amber campfire light: human shadow below warps into a massive striped Bengal tiger lunging at the bamboo ladder with glowing eyes",
+    ("เสือสมิง", "meaning"): "Golden sunrise filtering through peaceful Thai forest canopy onto empty bamboo treehouse and extinguished campfire embers",
+    ("เสือสมิง", "outro"): "Atmospheric wide twilight view of misty Thai mountain ridge and distant village lights with lone golden lantern glowing",
+    ("แม่นาค", "hook"): "Old wooden Thai stilt house beside a still lotus canal at Phra Khanong twilight dusk, an eerie elongated slender hand reaching far down from the upstairs window toward fallen green limes",
+    ("แม่นาค", "origin"): "Young gentle Thai woman Mae Nak in traditional wrap-skirt waiting lovingly on a riverside wooden pier at sunset watching boats pass along the quiet canal",
+    ("แม่นาค", "story_setup"): "Thai soldier Mak returning home in old uniform rowing a wooden boat down a foggy moonlit canal lined with nipa palms toward a flickering oil lamp",
+    ("แม่นาค", "escalation"): "Inside dim timber Thai kitchen lit by amber candle, Mak looks through floorboards in shock at the impossible shadow stretching down to pick up a rolling lime in the dirt below",
+    ("แม่นาค", "ritual_prep"): "Venerable Somdet Phra Buddhacarya Toh calmly walking down Phra Khanong canal bank holding brass alms bowl and white cotton thread while villagers kneel behind bamboo torches",
+    ("แม่นาค", "climax"): "Tense twilight shrine courtyard inside Wat Mahabut: swirling wind over sacred water pot as venerable monk seals forehead relic peacefully into silver-gold light",
+    ("แม่นาค", "meaning"): "Peaceful riverside wooden shrine of Mae Nak draped with golden silk cloth, lotus flowers, and warm candle glow by calm canal water",
+    ("แม่นาค", "outro"): "Serene golden sunset over Phra Khanong canal in old Bangkok with gentle wooden boats and temple spire silhouettes",
+    ("ปู่โสม", "hook"): "Deep inside an ancient Ayutthaya red-brick temple crypt lit by flickering torch, a group of treasure diggers freeze as a tall bearded Thai spirit elder in white loincloth steps out from behind crumbling Buddha ruins",
+    ("ปู่โสม", "origin"): "Ancient Siamese royal soldiers in traditional armor sealing heavy bronze treasure chests inside brick temple vault beneath flickering oil braziers",
+    ("ปู่โสม", "story_setup"): "Three nighttime treasure hunters with spades and flashlights sneaking silently past moss-covered Ayutthaya chedi stupas under pale crescent moon",
+    ("ปู่โสม", "escalation"): "As rusted iron chest lid creaks open revealing gleaming gold jewelry, cold mist bursts out and shadowy spectral elder whispers a chilling warning",
+    ("ปู่โสม", "ritual_prep"): "Elder Thai villager kneeling outside temple gate lighting nine incense sticks and betel nut tray pleading forgiveness to guardian spirits",
+    ("ปู่โสม", "climax"): "Sudden red torchlight storm over crumbling brick ruins: giant spectral silhouette of Pu Som raising an ancient royal spear as treasure seekers drop spades and flee",
+    ("ปู่โสม", "meaning"): "Calm morning sunlight shining across majestic ancient Ayutthaya brick stupas, marigold garlands resting respectfully beside old stone marker",
+    ("ปู่โสม", "outro"): "Atmospheric amber twilight over historical Ayutthaya temple silhouettes reflected in peaceful river water",
+    ("ผีอำ", "hook"): "Midnight inside a quiet rural Thai teak bedroom bathed in pale moonlight through slatted shutters, a sleeper lies wide-eyed unable to move a finger while a dark hunched shadow presses down on their chest",
+    ("ผีอำ", "origin"): "Old Thai medical palm-leaf manuscript open beside brass mortar and flickering candle explaining spirits and nighttime breath",
+    ("ผีอำ", "story_setup"): "Exhausted Thai traveler resting alone in a dimly lit wooden guesthouse room overlooking swaying banyan branches at 02:00 AM",
+    ("ผีอำ", "escalation"): "Eerie frost-blue moonbeam across wooden floorboards as the sleeper hears slow creaking footsteps approaching the mosquito net from the corner",
+    ("ผีอำ", "ritual_prep"): "Elderly Thai grandmother showing sacred white sai sin wrist thread and placing a small brass Buddha amulet and glass of clean water beside the wooden bedpost",
+    ("ผีอำ", "climax"): "Tense bedroom struggle: sleeper summons focus to wiggle one toe as shadowy figure dissolves back into blowing night curtain wind",
+    ("ผีอำ", "meaning"): "Warm golden sunrise pouring through open Thai teak bedroom windows with peaceful courtyard view and gentle morning breeze",
+    ("ผีอำ", "outro"): "Calm rural Thai stilt house at dawn with soft orange sky and glowing bedroom lantern",
 }
 
 
@@ -719,6 +753,350 @@ def _curated_episodes() -> list[GhostStory]:
         ],
     )
 
+    add_ep(
+        title="ตำนานเสือสมิงเขาขวาง! ทำไมเสียงคนรู้จักเรียกชื่อกลางป่าห้ามขานรับเด็ดขาด",
+        category="ตำนานผีป่า",
+        theme="ember",
+        summary="เจาะตำนานเสือสมิงแห่งป่าเขาขวาง ความเชื่อเรื่องดวงวิญญาณเสือที่จำแลงเป็นคนใกล้ตัวเพื่อล่อพรานป่าให้ลงจากห้าง",
+        clues=[
+            "เสือสมิงมักส่งเสียงเรียกชื่อคนใกล้ชิดให้เดินตามเข้าไปในความมืด",
+            "จุดสังเกตของคนโบราณคือเงาไม่ทอดตามแสงไฟ และเท้าไม่แตะใบไม้แห้ง",
+            "คติเตือนใจคนเดินป่าโบราณเรื่องความมีสติและการไม่แยกตัวออกจากกลุ่มยามวิกาล",
+        ],
+        beats_data=[
+            (
+                "hook",
+                "ตำนานผีป่า",
+                "ถ้าได้ยินเสียงแม่เรียกชื่อกลางป่าตอนตีสอง อย่าขานรับเด็ดขาด!",
+                "พรานป่าถือตะเกียงสบตาเสือในหมอกป่าลึก",
+                "lantern",
+                ["เสียงเรียกชื่อที่เหมือนคนรู้จักทุกคำ คือกับดักเสือสมิง", "เชื่อกันว่าใครหลงลงจากห้าง ไม่เคยได้เดินกลับออกมา"],
+                "เคยได้ยินคำเตือนของพรานป่าไหมครับว่า ถ้าขึ้นห้างนอนกลางป่าแล้วมีเสียงคนที่เรารักมาเรียกชื่อข้างล่างตอนตีสอง ต่อให้เหมือนแค่ไหน ห้ามขานรับและห้ามลงไปเด็ดขาด เพราะนั่นอาจไม่ใช่คน...แต่มันคือ เสือสมิง!",
+            ),
+            (
+                "origin",
+                "ต้นกำเนิดความเชื่อ",
+                "เสือสมิงต่างจากเสือธรรมดายังไง?",
+                "ภาพตำนานวิญญาณเสืออาคมริมกองไฟป่า",
+                "shrine",
+                ["เชื่อว่าเกิดจากวิญญาณเสือที่กินคนมาก หรือผู้เล่นอาคมผิดครู", "สามารถแปลงร่างและเลียนเสียงเหยื่อคนก่อนๆ ได้อย่างแนบเนียน"],
+                "ตามตำนานผีป่าไทย เสือสมิงไม่ใช่สัตว์ป่าทั่วไปครับ แต่เชื่อว่าเป็นเสือที่มีดวงวิญญาณสิงสู่ หรือเกิดจากผู้เรืองอาคมที่คุมจิตไม่อยู่จนกลายร่างเป็นเสือ ออกล่าโดยใช้วิญญาณของเหยื่อรายเก่ามาหลอกล่อคนเป็น",
+            ),
+            (
+                "story_setup",
+                "คืนเข้าป่าเขาขวาง",
+                "เรื่องเล่าพรานหนุ่มสองคนบนห้างไม้ไผ่",
+                "พรานสองคนก่อไฟตั้งแค้มป์บนห้างไม้กลางป่าลึก",
+                "night_path",
+                ["พรานบุญกับพรานจืดขึ้นห้างเฝ้าป่าในคืนเดือนมืด", "ตกดึกเสียงจั๊กจั่นเรไรและสัตว์ป่าทุกตัวเงียบกริบผิดปกติ"],
+                "เล่ากันว่ามีพรานหนุ่มชื่อบุญกับรุ่นพี่ชื่อจืด เข้าไปค้างแรมบนห้างไม้ไผ่ในป่าเขาขวาง คืนนั้นบรรยากาศอึดอัดแปลกๆ พอใกล้ตีสอง เสียงแมลงกลางคืนที่ร้องระงมกลับเงียบสนิทลงในพริบตา",
+            ),
+            (
+                "escalation",
+                "เสียงเรียกใต้ห้าง",
+                "เงาถือตะเกียงที่หน้าเหมือนญาติสนิท",
+                "เงาคนถือตะเกียงกวักมือเรียกในหมอกข้างล่าง",
+                "lantern",
+                ["เห็นคนถือคบไฟเดินมาจากแนวไผ่พร้อมเสียงเรียกชื่อพรานบุญ", "แต่พอส่องไฟลงไป แสงกลับส่องไม่เห็นเงาทอดบนพื้นดิน"],
+                "ทันใดนั้น ใต้โคนต้นไม้ก็มีเสียงร้องเรียกชื่อบุญเบาๆ พร้อมเงาคนถือตะเกียงหน้าตาเหมือนลุงที่บ้านกำลังกวักมือเรียก บุญเกือบจะไต่บันไดลงไปแล้ว แต่พรานจืดคว้าแขนไว้แน่นแล้วกระซิบให้ดูที่พื้น",
+            ),
+            (
+                "ritual_prep",
+                "จุดสังเกตจับโป๊ะ",
+                "3 สัญญาณที่รู้ทันทีว่าไม่ใช่คน!",
+                "พรานอาวุโสกำสายสิญจน์และกระสุนอาคมบนห้างไม้",
+                "shrine",
+                ["เดินเหยียบใบไม้แห้งแต่กลับไม่มีเสียงกรอบแกรบสักนิด", "ส่องแสงไฟแล้วไม่มีเงา และสายตาแวววาวสะท้อนแสงเป็นสีส้ม"],
+                "พรานจืดชี้ให้ดูว่า เงาข้างล่างเดินย่ำกองใบไม้แห้งแต่ไม่มีเสียงดังแม้แต่นิดเดียว แถมเวลาสบตา แสงจากกองไฟสะท้อนนัยน์ตาเป็นสีส้มวาวเหมือนสัตว์ร้าย พรานจืดจึงรีบมัดสายสิญจน์และสวดคาถาขอขมาเจ้าป่า",
+            ),
+            (
+                "climax",
+                "กลายร่างต่อหน้า",
+                "วินาทีเงาคนยืดตัวเป็นพยัคฆ์ลายพาดกลอน!",
+                "เงาคนแปลงร่างเป็นเสือโคร่งยักษ์พุ่งใส่ห้างไม้",
+                "krasue",
+                ["พอรู้ว่าเหยื่อไม่หลงกล ร่างคนก็บิดตัวกลายร่างในม่านหมอก", "เสียงคำรามสนั่นป่าก่อนกระโจนเข้าใส่เสาห้างจนไม้ไผ่สั่นไหว"],
+                "พอเห็นว่าบนห้างไม่ยอมลงไปและไม่ขานรับ ร่างนั้นก็ค่อยๆ โก่งตัวขึ้น เสียงร้องเรียกเปลี่ยนเป็นเสียงคำรามก้องป่า ร่างคนยืดขยายกลายร่างเป็นเสือโคร่งขนาดมหึมา กระโจนใส่โคนเสาห้างจนทั้งคู่แทบพลัดตก",
+            ),
+            (
+                "meaning",
+                "เหตุผลของคนโบราณ",
+                "ตำนานนี้สอนอะไรคนเดินป่า?",
+                "แสงเช้าส่องทะลุยอดไม้เหนือแค้มป์ร้าง",
+                "village",
+                ["ยามดึกในป่าลึก สมองอาจเกิดภาพหลอนจากความกลัวและเสียงสัตว์", "ข้อห้ามไม่ให้ลงจากที่พักช่วยป้องกันอันตรายจากเสือและสัตว์ร้ายจริง"],
+                "จนรุ่งสางรอยเท้าเสือขนาดใหญ่ก็ยังปรากฏอยู่รอบโคนต้นไม้ครับ นอกจากความเร้นลับแล้ว คตินี้ยังเป็นภูมิปัญญาเตือนคนเดินป่าไม่ให้ประมาทเดินออกจากกองไฟไปหาเสียงแปลกๆ ในความมืดตามลำพัง",
+            ),
+            (
+                "outro",
+                "เรื่องเล่าหน้ากองไฟ",
+                "ถ้าเป็นคุณเจอเสียงเรียกกลางดึก จะกล้ามองลงไปไหม?",
+                "ทิวเขาป่าไม้ยามค่ำและตะเกียงส่องทาง",
+                "village",
+                ["กดติดตามไว้ ฟังตำนานผีไทยตอนใหม่ทุกคืนเวลา 20:30 น."],
+                "เพราะความมืดมักใช้เสียงที่คุ้นเคยมาทดสอบสติเราเสมอครับ ถ้าชอบตำนานผีไทยแบบนี้ กดติดตามช่องเงาร้อยเรื่องไว้ คืนพรุ่งนี้ยังมีอีกหนึ่งเรื่องหลอนรออยู่ครับ",
+            ),
+        ],
+    )
+
+    add_ep(
+        title="ตำนานแม่นาคพระโขนง ฉบับเรื่องเล่าชาวบ้าน! วินาทีมือยาวเก็บมะนาวใต้ถุน",
+        category="ตำนานผีไทย",
+        theme="crimson",
+        summary="ย้อนตำนานรักอมตะแห่งทุ่งพระโขนง จากเรือนไม้ริมคลองสู่เรื่องเล่ามือยาวเก็บมะนาวและพระเครื่องปราบวิญญาณ",
+        clues=[
+            "ตำนานจริงเกิดริมคลองพระโขนงในสมัยรัชกาลที่ 4 ไม่ใช่แค่นิยาย",
+            "จุดแตกหักคือความรักที่ยึดติดจนไม่ยอมไปผุดไปเกิดแม้สิ้นลมแล้ว",
+            "ข้อคิดเรื่องการปล่อยวางและอุทิศส่วนกุศลตามหลักพุทธศาสนา",
+        ],
+        beats_data=[
+            (
+                "hook",
+                "ตำนานแม่นาค",
+                "ทำไมเรื่องแม่นาคถึงยังเล่าขานกันนานกว่า 150 ปี?",
+                "มือเรียวยาวยื่นลงจากหน้าต่างเรือนไทยเก็บมะนาวใต้ถุน",
+                "river",
+                ["ตำนานจริงริมคลองพระโขนงที่คนเฒ่าคนแก่ยืนยันว่ามีอยู่จริง", "จากรักแท้ที่รอสามี กลับกลายเป็นความเฮี้ยนที่ไม่มีใครกล้าเข้าใกล้"],
+                "ถ้าพูดถึงผีไทยที่ดังที่สุดตลอดกาล ชื่อแม่นาคพระโขนงต้องมาเป็นอันดับหนึ่งครับ แต่นอกจากฉากยื่นมือยาวเก็บมะนาวแล้ว รู้ไหมครับว่าเบื้องหลังตำนานนี้ซ่อนโศกนาฏกรรมและความเชื่ออะไรไว้บ้าง?",
+            ),
+            (
+                "origin",
+                "ย้อนยุคพระโขนง",
+                "เรือนริมคลองกับคำสัญญาของมากและนาค",
+                "หญิงไทยโบราณนั่งรอเรือสามีที่ท่าน้ำคลองพระโขนง",
+                "village",
+                ["สมัยรัชกาลที่ 4 พื้นที่พระโขนงยังเป็นป่ารกและคลองเปลี่ยว", "พี่มากถูกเกณฑ์ไปรบ ทิ้งแม่นาคที่กำลังท้องแก่รออยู่ที่บ้าน"],
+                "เรื่องเล่าเกิดขึ้นริมคลองพระโขนงในสมัยรัชกาลที่ 4 ครับ ชายหนุ่มชื่อมากต้องจากบ้านไปเป็นทหาร ทิ้งภรรยาสาวชื่อนาคที่กำลังตั้งครรภ์แก่ให้อยู่ลำพัง แต่เคราะห์ร้ายแม่นาคกลับตกเลือดเสียชีวิตระหว่างคลอด",
+            ),
+            (
+                "story_setup",
+                "การกลับมาของพี่มาก",
+                "บ้านที่มืดผิดปกติและสายตาหวาดกลัวของชาวบ้าน",
+                "มากพายเรือกลับบ้านผ่านคลองหมอกยามค่ำ",
+                "river",
+                ["ชาวบ้านไม่มีใครกล้าเดินผ่านหน้าบ้านแม่นาคหลังตะวันตกดิน", "แต่วิญญาณแม่นาคยึดติดในรัก จึงปรากฏกายรอพี่มากเหมือนยังมีชีวิต"],
+                "พอพี่มากกลับจากสงคราม ก็เห็นแม่นาคอุ้มลูกยืนรออยู่บนเรือนตามปกติ แต่สิ่งที่แปลกคือชาวบ้านละแวกนั้นต่างปิดประตูบ้านเงียบ และพยายามส่งซิกห้ามไม่ให้พี่มากกลับเข้าไปที่เรือน",
+            ),
+            (
+                "escalation",
+                "มะนาวลูกเดียวที่เปลี่ยนชีวิต",
+                "วินาทีก้มมองผ่านร่องกระดานใต้ถุนบ้าน!",
+                "พี่มากแอบมองผ่านร่องไม้เห็นเงามือยาวผิดธรรมชาติ",
+                "lantern",
+                ["แม่นาคกำลังตำน้ำพริกแล้วทำมะนาวกลิ้งตกลงไปใต้ถุนเรือน", "มือค่อยๆ ยืดยาวลงจากเรือนชั้นสองไปคว้ามะนาวต่อหน้าพี่มาก"],
+                "จนกระทั่งเย็นวันหนึ่ง แม่นาคทำมะนาวกลิ้งตกใต้ถุนบ้าน พี่มากก้มลงจะช่วยเก็บแต่กลับชะงักแข็งทื่อ เพราะเห็นแขนของภรรยายืดยาวทะลุช่องหน้าต่างลงมาหยิบมะนาวจากพื้นดินต่อหน้าต่อตา!",
+            ),
+            (
+                "ritual_prep",
+                "ความกลัวสุดขีด",
+                "การหนีเข้าวัดและการปราบด้วยบารมีธรรม",
+                "สมเด็จพระพุฒาจารย์โตเดินถือบาตรริมคลองพระโขนง",
+                "shrine",
+                ["พี่มากแอบเจาะก้นตุ่มน้ำแล้ววิ่งหนีไปพึ่งบุญบารมีในวัดมหาบุศย์", "ไม่มีหมอผีคนไหนเอาชนะความอาฆาตและความรักของแม่นาคได้"],
+                "พี่มากรีบหนีไปพึ่งวัดมหาบุศย์ ท่ามกลางความโกรธของแม่นาคที่อาละวาดหนักจนพระสงฆ์และชาวบ้านหวาดผวา จนท้ายที่สุดตำนานเล่าว่า สมเด็จพระพุฒาจารย์โต พรหมรังสี ต้องมาเทศนาโปรดด้วยตนเอง",
+            ),
+            (
+                "climax",
+                "สัจธรรมปราบวิญญาณ",
+                "ไม่ได้ปราบด้วยอาคม แต่ปราบด้วยคำสอนปล่อยวาง",
+                "แสงเทียนในลานวัดส่องสว่างขณะพระผู้ใหญ่เจาะกระดูกหน้าผาก",
+                "shrine",
+                ["ท่านไม่ใช้วิธีขับไล่รุนแรง แต่สอนให้เห็นความไม่เที่ยงของสังขาร", "กระดูกหน้าผากหรือปั้นเหน่งถูกเก็บรักษาไว้ให้ดวงวิญญาณสงบลง"],
+                "ในค่ำคืนสุดท้าย ไม่ใช่เสียงสวดไล่ผีที่สยบแม่นาคได้ แต่คือธรรมะที่ชี้ให้เห็นว่าคนเป็นกับคนตายไม่อาจอยู่ร่วมกันได้ แม่นาคจึงยอมก้มกราบปล่อยวางความยึดติด และสงบลงในที่สุด",
+            ),
+            (
+                "meaning",
+                "แก่นแท้ของตำนาน",
+                "ทำไมศาลย่านาคจึงเป็นที่พึ่งเรื่องความรักและโชคลาภ?",
+                "ศาลย่านาคริมคลองตกแต่งพวงมาลัยดอกดาวเรือง",
+                "shrine",
+                ["ผู้คนศรัทธาในความรักอันมั่นคงและความกตัญญูต่อครอบครัว", "ย้ำเตือนว่าสิ่งศักดิ์สิทธิ์หรือวิญญาณล้วนพ้นทุกข์ได้ด้วยการทำบุญอุทิศให้"],
+                "ทุกวันนี้ศาลย่านาคที่วัดมหาบุศย์กลายเป็นสถานที่ศรัทธาของผู้คน เพราะนอกจากความหลอนแล้ว เรื่องนี้ยังสะท้อนพลังแห่งรักแท้และความเมตตาทางธรรมที่เปลี่ยนความอาฆาตให้เป็นความสงบครับ",
+            ),
+            (
+                "outro",
+                "ปิดตำนานริมคลอง",
+                "คุณคิดว่าความรักที่แรงกล้าที่สุดอยู่ที่ใจหรือคำสัญญา?",
+                "คลองพระโขนงยามอาทิตย์อัสดงอันเงียบสงบ",
+                "river",
+                ["กดติดตามเงาร้อยเรื่อง เล่าตำนานผีไทยทุกคืน 20:30 น."],
+                "บางทีเรื่องที่หลอนที่สุดอาจไม่ใช่ผี แต่อาจเป็นความผูกพันที่ไม่ยอมปล่อยมือครับ แล้วคุณเคยได้ยินเรื่องเล่าแม่นาคฉบับไหนอีก คอมเมนต์คุยกันได้นะครับ",
+            ),
+        ],
+    )
+
+    add_ep(
+        title="ปู่โสมเฝ้าทรัพย์ คือใคร? อาถรรพ์ขุมทรัพย์โบราณอยุธยาที่ไม่มีใครกล้าแตะ!",
+        category="ตำนานผีไทย",
+        theme="spectral",
+        summary="เปิดตำนานวิญญาณผู้พิทักษ์สมบัติกรุงศรีอยุธยา เรื่องเล่าอาถรรพ์คนลักลอบขุดกรุสมบัติที่ไม่เคยได้ใช้เงินอย่างเป็นสุข",
+        clues=[
+            "เชื่อกันว่าเป็นวิญญาณทหารหรือขุนนางสมัยกรุงศรีฯ ที่สาบานปกป้องทรัพย์แผ่นดิน",
+            "ผู้ลักลอบขุดกรุมักพบอาถรรพ์เห็นเงาร่างชายชราถือหอกหรือแสงไฟประหลาดลอยเหนือเจดีย์",
+            "คติเตือนใจคนรุ่นหลังเรื่องความโลภและการเคารพโบราณสถานของชาติ",
+        ],
+        beats_data=[
+            (
+                "hook",
+                "อาถรรพ์กรุงเก่า",
+                "ทำไมคนแอบขุดกรุสมบัติโบราณถึงไม่เคยมีจุดจบที่ดี?",
+                "นักขุดสมบัติในกรุอิฐเก่าอยุธยาเผชิญเงาชายชราน่าเกรงขาม",
+                "shrine",
+                ["ตำนานผู้พิทักษ์ขุมทรัพย์ที่สาบานเฝ้าไว้ชั่วกัลปาวสาน", "เล่ากันว่าแม้ได้ทองไปก็มักเกิดเหตุอาเพศจนต้องนำมาคืนวัด"],
+                "รู้ไหมครับว่าใต้ฐานเจดีย์เก่าในอยุธยามักมีเรื่องเล่าถึงเงาร่างชายชราถือหอกยืนเฝ้าอยู่ในความมืด คนโบราณเรียกวิญญาณผู้พิทักษ์เหล่านี้ว่า ปู่โสมเฝ้าทรัพย์ ใครคิดจะขโมย...แทบไม่เคยรอดครับ!",
+            ),
+            (
+                "origin",
+                "คำสาบานแผ่นดิน",
+                "ปู่โสมเกิดขึ้นได้อย่างไรตามความเชื่อโบราณ?",
+                "ทหารสยามโบราณปิดผนึกหีบสมบัติในห้องใต้ดินอิฐมอญ",
+                "village",
+                ["ยุคสงครามเสียกรุง ผู้มีทรัพย์ฝังทองคำและพระพุทธรูปไว้ใต้ฐานเจดีย์", "มีการลงอาคมและให้ข้าทาสผู้ภักดีสาบานเฝ้ารักษาไว้จนกว่าทายาทจะมาเอา"],
+                "สมัยกรุงศรีอยุธยาและหัวเมืองเก่า เมื่อเกิดศึกสงคราม เจ้านายและคหบดีมักนำทองคำฝังไว้ตามฐานเจดีย์ โดยทำพิธีผูกคำสาบานให้ดวงวิญญาณทหารคนสนิทหรือผู้ซื่อสัตย์คอยเฝ้าทรัพย์แผ่นดินไม่ให้ตกถึงมือโจร",
+            ),
+            (
+                "story_setup",
+                "คืนลักลอบขุดกรุ",
+                "กลุ่มนักล่าสมบัติกับจอบคู่ใจกลางดึก",
+                "สามคนถือไฟฉายแอบเดินเข้าไปยังเจดีย์ร้างยามเที่ยงคืน",
+                "night_path",
+                ["กลุ่มคนโลภแอบลอบเข้าไปขุดฐานพระปรางค์ร้างหลังเที่ยงคืน", "ทันทีที่เสียมกระทบแผ่นอิฐปิดปากกรุ อุณหภูมิรอบตัวกลับลดฮวบ"],
+                "เรื่องเล่าจริงจากคนรุ่นเก่าเล่าว่า มีกลุ่มคนเคยแอบลักลอบไปขุดกรุวัดร้างกลางดึก พอเสียมขุดลงไปเจอแผ่นศิลาปิดปากกรุ ทันใดนั้นลมที่เคยพัดกลับหยุดนิ่ง อากาศเย็นยะเยือกแผ่ซ่านออกมาจากรอยแยกทันที",
+            ),
+            (
+                "escalation",
+                "แสงประหลาดและเงาผู้เฝ้า",
+                "วินาทีเปิดหีบทองแล้วสบตากับเงาคนโบราณ!",
+                "แสงไฟปริศนาพุ่งจากกรุพร้อมเสียงคำรามก้องโบราณสถาน",
+                "lantern",
+                ["ดวงไฟสีเขียวลอยพุ่งขึ้นจากหลุมพร้อมเสียงฝีเท้าหนักๆ เดินอ้อมมาข้างหลัง", "ปรากฏเงาร่างชายชราแต่งชุดโบราณจ้องเขม็งอย่างเอาเรื่อง"],
+                "พอพวกเขาฝืนงัดหีบเครื่องประดับขึ้นมาได้ กลับเห็นดวงไฟลูกลอยวาบขึ้นมาจากก้นกรุ พร้อมเงาร่างชายสูงใหญ่ไว้หนวดเครายาวนุ่งโจงกระเบนยืนถือหอกจ้องมองอยู่บนกำแพงอิฐ",
+            ),
+            (
+                "ritual_prep",
+                "ผลกรรมตามติด",
+                "ได้ทองมาแต่กลับนอนไม่หลับทุกคืน!",
+                "ชาวบ้านจุดธูปเก้าดอกขอขมาหน้าซากวัดเก่าด้วยความสำนึกผิด",
+                "shrine",
+                ["คนที่หยิบทรัพย์กลับไปมักฝันเห็นชายชราตามทวงคืนทุกค่ำคืน", "บางรายเจ็บป่วยไร้สาเหตุหรือเกิดอุบัติเหตุจนต้องรีบนำของมาถวายคืน"],
+                "คนที่หอบทรัพย์หนีกลับมาได้ไม่ได้ใช้ชีวิตสุขสบายเลยครับ ทุกคืนมักฝันว่ามีชายชุดโบราณมายืนปลายเตียงทวงคืน หลายคนล้มป่วยหรือบ้านแตก จนต้องรีบนำพระและเครื่องทองทั้งหมดมาคืนให้ทางวัดถึงหายขาด",
+            ),
+            (
+                "climax",
+                "แรงอาถรรพ์พิโรธ",
+                "คำเตือนจากผู้พิทักษ์ที่ไม่เคยละทิ้งหน้าที่",
+                "เงาปู่โสมยกหอกท่ามกลางแสงคบเพลิงสีส้มเหนือเจดีย์เก่า",
+                "krasue",
+                ["คนโบราณย้ำว่าของแผ่นดินและของวัด มีเจ้าของที่มองไม่เห็นคุ้มครองอยู่", "เมื่อถูกขอขมาและส่งคืนอย่างถูกต้อง เหตุอาเพศจึงสงบลง"],
+                "ตำนานปู่โสมไม่ได้เป็นเพียงเรื่องหลอนของนักขุดกรุเท่านั้น แต่ย้ำเตือนตลอดมาว่าทรัพย์ที่ถูกสาบานอุทิศไว้กับพระศาสนาและแผ่นดิน ย่อมมีแรงอาถรรพ์คุ้มครองไม่ให้ผู้ใดเอาไปเสพสุขจากความโลภได้",
+            ),
+            (
+                "meaning",
+                "คติสอนใจโบราณ",
+                "มากกว่าผีเฝ้าทรัพย์ คือการรักษาโบราณสถานของชาติ",
+                "แสงเช้าส่ององค์เจดีย์อยุธยาพร้อมพวงมาลัยสักการะ",
+                "village",
+                ["ตำนานนี้ช่วยยับยั้งการทำลายและขุดค้นโบราณสถานในอดีต", "สอนให้รู้จักพอ ไม่เบียดเบียนหรือลักขโมยของส่วนรวม"],
+                "ในเชิงวัฒนธรรม เรื่องเล่าปู่โสมเฝ้าทรัพย์เป็นเกราะคุ้มกันโบราณสถานและของมีค่าทางประวัติศาสตร์ของไทยมาหลายชั่วอายุคน เพื่อให้ลูกหลานได้เห็นความงดงามของมรดกชาติจนถึงวันนี้ครับ",
+            ),
+            (
+                "outro",
+                "ปิดเรื่องกรุงเก่า",
+                "คุณเคยได้ยินเรื่องคนเจอดีจากการเก็บของเก่ามาบ้านไหม?",
+                "เงาเจดีย์กรุงศรีอยุธยายามโพล้เพล้ริมแม่น้ำ",
+                "river",
+                ["กดติดตามเงาร้อยเรื่อง เล่าตำนานลี้ลับไทยทุกคืน"],
+                "ของบางอย่างไม่ได้ถูกสร้างมาเพื่อให้ใครครอบครอง แต่อาจรอเพียงคนรักษาด้วยความเคารพครับ แล้วพบกับเรื่องเล่าลี้ลับเรื่องต่อไปในคืนพรุ่งนี้นะครับ",
+            ),
+        ],
+    )
+
+    add_ep(
+        title="ผีอำกลางดึก คืออะไร? ทำไมคนโบราณห้ามนอนหงายทับมือซ้ายและวิธีแก้อาถรรพ์!",
+        category="ความเชื่อโบราณ",
+        theme="crimson",
+        summary="ไขปริศนาอาการผีอำยามดึก ทั้งในมุมความเชื่อเรื่องวิญญาณกดทับร่าง และมุมวิทยาศาสตร์เรื่อง Sleep Paralysis ที่ใครหลายคนเคยเจอ",
+        clues=[
+            "เกิดอาการตื่นรู้ตัวแต่ขยับตัวและส่งเสียงร้องไม่ได้เหมือนมีบางอย่างกดทับหน้าอก",
+            "ความเชื่อโบราณเชื่อว่าวิญญาณมาขอส่วนบุญหรือกดทับยามเปลี่ยนสถานที่นอน",
+            "ทางวิทยาศาสตร์อธิบายว่าเกิดจากสมองตื่นก่อนกล้ามเนื้อในช่วงหลับลึก (REM)",
+        ],
+        beats_data=[
+            (
+                "hook",
+                "ประสบการณ์ผีอำ",
+                "เคยตื่นกลางดึกแต่ขยับตัวไม่ได้ รู้สึกเหมือนมีเงาดำนั่งทับอกอยู่ไหม?",
+                "ผู้หญิงนอนนิ่งบนเตียงไม้ท่ามกลางเงาดำปริศนายามตีสอง",
+                "mirror",
+                ["สมองตื่นรู้ตัวทุกอย่าง แต่ร่างกายกลับแข็งทื่อราวกับถูกตรึง", "คนโบราณเชื่อว่าคือการถูกวิญญาณกดทับหรือที่เรียกกันว่า 'ผีอำ'"],
+                "เชื่อว่าแทบทุกคนต้องเคยเจอช่วงตีสองตีสาม ที่จู่ๆ ก็ลืมตาตื่นขึ้นมาได้ยินเสียงรอบห้องชัดแจ๋ว แต่กลับขยับนิ้วไม่ได้ พูดไม่ออก เหมือนมีใครนั่งทับหน้าอกอยู่ นี่แหละครับสิ่งที่คนไทยเรียกว่า ผีอำ!",
+            ),
+            (
+                "origin",
+                "มุมมองคนโบราณ",
+                "ทำไมคนเฒ่าคนแก่ถึงเรียกอาการนี้ว่า 'ผีอำ'?",
+                "ตำราสมุดข่อยโบราณวางข้างตะเกียงแสงสลัว",
+                "shrine",
+                ["คำว่า 'อำ' ในภาษาไทยโบราณแปลว่า กด ข่ม หรือปิดบังไม่ให้เคลื่อนไหว", "เชื่อว่ามักเกิดเวลาไปนอนแปลกที่โดยไม่ขอขมาเจ้าที่เจ้าทาง"],
+                "ในความเชื่อไทยโบราณ คำว่า อำ หมายถึงการกดทับหรือสะกดไว้ คนโบราณเชื่อว่ามักเกิดเวลาเราไปค้างแรมในที่แปลกถิ่นแล้วไม่ได้บอกกล่าวเจ้าที่ หรือมีดวงวิญญาณแวะมาสื่อสารขอส่วนบุญ",
+            ),
+            (
+                "story_setup",
+                "คืนค้างแรมต่างถิ่น",
+                "เรื่องเล่าคืนแรกในเรือนไม้เก่าตอนตีสอง",
+                "นักเดินทางนอนพักในห้องไม้สลัวมองเงาต้นไทรนอกหน้าต่าง",
+                "village",
+                ["คืนแรกที่ย้ายเข้าห้องพักเก่า ผู้เช่านอนหลับสนิทหลังเหน็ดเหนื่อยมาทั้งวัน", "กลางดึกรู้สึกเหมือนลมหนาวพัดผ่านทั้งที่ปิดหน้าต่างสนิท"],
+                "หลายคนเล่าตรงกันว่า อาการนี้ชอบมาเยือนในคืนแรกที่ไปนอนโรงแรมหรือบ้านเช่าเก่าๆ พอกำลังเคลิ้มหลับ จู่ๆ อากาศรอบเตียงก็เย็นเยียบขึ้นมาเหมือนมีคนเดินอ้อมมุ้งเข้ามาใกล้ๆ",
+            ),
+            (
+                "escalation",
+                "วินาทีขยับไม่ได้",
+                "เห็นเงาดำปลายเตียงแต่กรีดร้องไม่ออก!",
+                "เงาแสงจันทร์พาดผ่านห้องไม้พร้อมความรู้สึกกดทับบนหน้าอก",
+                "lantern",
+                ["พยายามตะโกนเรียกเพื่อนข้างๆ แต่เสียงกลับติดอยู่ในลำคอ", "หางตากลับเห็นเงาดำร่างสูงยืนนิ่งอยู่ตรงปลายเตียง"],
+                "วินาทีนั้นหัวใจเต้นแรงมากครับ พยายามจะดิ้นหรือส่งเสียงเรียกคนข้างๆ ก็ไม่มีเสียงหลุดออกมาสักแอะ หางตากลับเห็นคล้ายเงาดำนั่งทับอยู่บนอกจนหายใจแทบไม่ออก",
+            ),
+            (
+                "ritual_prep",
+                "วิธีแก้ของคนโบราณ",
+                "คนโบราณแนะวิธีหลุดจากผีอำในเสี้ยววินาที!",
+                "คุณยายผูกสายสิญจน์ข้อมือและวางน้ำสะอาดข้างหัวเตียง",
+                "shrine",
+                ["ให้ตั้งสติรวบรวมสมาธิแล้วขยับ 'นิ้วโป้งเท้า' หรือ 'กลอกตา' แทนการดิ้นทั้งตัว", "ปรับท่านอนตะแคง ไม่นอนหงายเอามือทาบหน้าอกก่อนหลับ"],
+                "ผู้เฒ่าผู้แก่มักสอนเคล็ดลับไว้ครับว่า เวลารู้สึกตัวว่าโดนอำ อย่าเพิ่งตื่นตระหนกพยายามยกทั้งตัว ให้ตั้งสติรวบรวมแรงไปที่ปลายนิ้วโป้งเท้าหรือปลายนิ้วก้อยให้ขยับได้ก่อน ร่างกายจะหลุดจากอาการนั้นทันที",
+            ),
+            (
+                "climax",
+                "มุมวิทยาศาสตร์ชี้ชัด",
+                "ความจริงเรื่อง Sleep Paralysis ที่สมองตื่นก่อนร่างกาย",
+                "ผู้ตื่นขยับนิ้วเท้าท่ามกลางผ้าม่านพลิ้วไหวจนเงาจางหายไป",
+                "mirror",
+                ["ช่วงหลับฝัน REM สมองจะล็อกกล้ามเนื้อไว้ไม่ให้ละเมอทำร้ายตัวเอง", "หากเกิดตื่นกลางคันขณะสมองยังไม่คลายล็อก จึงเกิดภาพหลอนพร้อมขยับตัวไม่ได้"],
+                "และในทางวิทยาศาสตร์ก็อธิบายได้แม่นยำครับ อาการนี้เรียกว่า Sleep Paralysis เกิดจากสมองดันตื่นขึ้นมาก่อนในช่วงที่กล้ามเนื้อยังถูกล็อกขณะฝัน พอผสมกับความกลัว สมองจึงสร้างภาพหลอนเป็นเงาดำหรือเสียงแปลกๆ ขึ้นมา",
+            ),
+            (
+                "meaning",
+                "2 โลกที่บรรจบกัน",
+                "ทั้งความเชื่อและร่างกายต่างเตือนให้เราดูแล 'การนอน'",
+                "แสงเช้าส่องเข้ามาในห้องนอนไม้อันอบอุ่น",
+                "village",
+                ["อาการผีอำเกิดบ่อยเมื่ออดนอน เครียดสะสม หรือนอนผิดเวลา", "การไหว้พระสวดมนต์และนอนพักผ่อนให้เพียงพอช่วยให้ใจสงบและหลับลึก"],
+                "จะมองเป็นเรื่องลี้ลับหรืออาการทางประสาทวิทยาก็ตาม ทั้งสองอย่างเตือนเหมือนกันครับว่าอย่าปล่อยให้ร่างกายเหนื่อยล้าและเครียดเกินไป รวมถึงก่อนนอนทำใจให้สงบไม่กังวล จะได้หลับสนิทตลอดคืน",
+            ),
+            (
+                "outro",
+                "คำถามก่อนนอนคืนนี้",
+                "คุณเคยเจอ 'ผีอำ' ที่น่ากลัวที่สุดตอนไหน คอมเมนต์เล่าให้ฟังหน่อย!",
+                "บ้านไม้ชนบทเงียบสงบยามฟ้าสางและแสงตะเกียง",
+                "village",
+                ["กดติดตามเงาร้อยเรื่องไว้ ฟังตำนานลี้ลับไทยทุกคืน 20:30 น."],
+                "คืนนี้ลองสังเกตท่านอนและอย่านอนดึกจนเกินไปนะครับ ใครเคยเจอประสบการณ์ผีอำแบบชวนขนลุกมาแชร์กันใต้คลิปได้ แล้วเจอกันใหม่คืนพรุ่งนี้ครับ",
+            ),
+        ],
+    )
+
     return episodes
 
 
@@ -763,17 +1141,18 @@ def _parse_ai_story_json(raw_text: str, topic_prompt: str) -> GhostStory | None:
 
 def _story_system_prompt() -> str:
     return (
-        "คุณคือนักเล่าตำนานผีไทย ความเชื่อโบราณ และที่มาข้อห้ามพื้นบ้าน สไตล์ช่องเล่าเรื่องยาว (เช่น DODI ดูดิ) "
+        "คุณคือนักเล่าตำนานผีไทย ความเชื่อโบราณ และที่มาข้อห้ามพื้นบ้าน สไตล์ช่องเล่าเรื่องหลอน (เช่น DODI ดูดิ / The Ghost) "
         "สร้างบทเล่าเรื่องความยาวประมาณ 2.2 - 2.7 นาที แบ่งเป็น 8 ฉากต่อเนื่อง: "
         "(hook, origin, story_setup, escalation, ritual_prep, climax, meaning, outro) "
-        "ตั้งชื่อตัวละครชาวบ้านไทยที่มีชื่อจริง (เช่น คำแก้ว, ลุงมั่น, พ่อหนาน) และเล่าให้ต่อเนื่องเป็นเรื่องเดียวกัน "
+        "ตั้งชื่อตัวละครชาวบ้านไทยที่มีชื่อจริง (เช่น คำแก้ว, ลุงมั่น, พ่อหนาน, อ้ายสม) และเล่าให้ต่อเนื่องชวนขนลุกเป็นเรื่องเดียวกัน "
+        "เน้นความน่ากลัว ชวนสงสัย และรายละเอียดบรรยากาศหลอน (เช่น เสียงฝีเท้าบนบันไดไม้ ลมเย็นวูบดับเทียน เสียงเรียกชื่อตอนตีสอง หมาหอน) "
         "ในแต่ละฉาก spoken_script ต้องยาว 2-3 ประโยคเต็ม (ประมาณ 45-65 คำต่อฉาก รวม 8 ฉากให้เล่าได้ 2 - 2.5 นาที) "
-        "hook ต้องเปิดด้วยคำถามหรือความเชื่อที่คนสงสัยทันที ห้ามทักทาย "
+        "hook ต้องเปิดด้วยคำถามหรือสถานการณ์ชวนขนลุกทันที ห้ามทักทาย ห้ามพูดเรื่องรายได้หนังหรือข่าวบันเทิง "
         "icon_name เลือกจาก: krasue, village, night_path, shrine, lantern, river, mirror "
         "visual_prompt ต้องเป็นภาษาอังกฤษบรรยายฉากการ์ตูนไทยพื้นบ้าน 2D แบบละเอียดทุกฉาก (ห้ามอนิเมะญี่ปุ่นหรือบ้านจีน "
         "ต้องระบุหน้าตาผิวสีแทน เสื้อผ้าไทย เช่น ผ้าถุง เสื้อม่อฮ่อม เสื้อคอกระเช้า และเรือนไม้ไทย/วัดไทยให้สอดคล้องกับคำพูดของฉากนั้นเป๊ะ) "
         "ตอบเป็น JSON เท่านั้น: "
-        '{"title":"...","category":"ตำนานผีไทย|ความเชื่อโบราณ|ความเชื่อล้านนา|ตำนานพื้นบ้าน",'
+        '{"title":"...","category":"ตำนานผีไทย|ความเชื่อโบราณ|ความเชื่อล้านนา|ตำนานพื้นบ้าน|ตำนานผีป่า",'
         '"theme":"crimson|spectral|ember","summary":"...","clues":["...","...","..."],'
         '"beats":[{"beat_id":"hook","badge":"...","headline":"...","visual_cue":"...",'
         '"visual_prompt":"Authentic rural Thai village woman wearing cotton pha thung sarong looking nervously outside wooden stilt house window at golden sunset",'
@@ -858,36 +1237,82 @@ def select_ghost_story(
     topic_prompt: str | None = None,
     api_key: str = "",
     use_seo: bool = True,
+    history_path: Any = None,
 ) -> GhostStory:
-    """Runs SEO trend lookup (when topic_prompt is blank) then generates or picks a deep folklore story."""
+    """Selects an UNUSED Thai Ghost Legend first (avoiding repeats), then generates new SEO legends."""
     episodes = _curated_episodes()
     now = get_bangkok_now()
     day_index = now.timetuple().tm_yday
 
-    effective_topic = (topic_prompt or "").strip()
-    seo_keyword = ""
-    if not effective_topic and use_seo:
-        try:
-            from engine.ghost_seo_researcher import pick_seo_ghost_topic
-
-            seo_pick = pick_seo_ghost_topic(gemini_key=api_key, day_index=day_index)
-            effective_topic = str(seo_pick.get("topic", "")).strip()
-            seo_keyword = str(seo_pick.get("matched_keyword", "")).strip()
-            logger.info("SEO topic selected [%s]: %s", seo_pick.get("source", "seo"), effective_topic)
-        except Exception as exc:
-            logger.warning("SEO lookup failed (%s); falling back to curated rotation.", exc)
-
-    if effective_topic:
-        dynamic = _generate_gemini_ghost_story(effective_topic, api_key=api_key)
-        if dynamic:
-            return dynamic
-
-        tokens = re.findall(r"[\u0E00-\u0E7FA-Za-z0-9]{2,}", f"{seo_keyword} {effective_topic}")
+    explicit = (topic_prompt or "").strip()
+    if explicit:
+        tokens = re.findall(r"[\u0E00-\u0E7FA-Za-z0-9]{2,}", explicit)
         best_ep = max(
             episodes,
             key=lambda ep: sum(1 for w in tokens if w in ep.title or w in ep.summary),
         )
         if any(w in best_ep.title or w in best_ep.summary for w in tokens):
+            best_ep.metadata["legend_key"] = detect_legend_key(best_ep.title)
+            best_ep.metadata["source"] = "curated_explicit"
             return best_ep
+        dynamic = _generate_gemini_ghost_story(explicit, api_key=api_key)
+        if dynamic:
+            dynamic.metadata["legend_key"] = detect_legend_key(dynamic.title, explicit)
+            dynamic.metadata["source"] = "ai_explicit"
+            return dynamic
+        return best_ep
 
-    return episodes[day_index % len(episodes)]
+    # Automated scheduled selection: check Git history + live Facebook Page to NEVER repeat a story!
+    history_records, posted_titles = collect_posted_signatures(history_path)
+    fresh_curated = [
+        ep
+        for ep in episodes
+        if not is_story_duplicate(
+            ep.title,
+            detect_legend_key(ep.title),
+            history_records=history_records,
+            posted_titles=posted_titles,
+        )
+    ]
+
+    # Prefer rich 8-beat curated Thai ghost legends first (พิธีผ่าจ้าน, เสือสมิง, แม่นาค, ปู่โสม, ผีอำ, etc.)
+    if fresh_curated:
+        long_fresh = [ep for ep in fresh_curated if len(ep.beats) >= 8]
+        chosen = long_fresh[0] if long_fresh else fresh_curated[0]
+        chosen.metadata["legend_key"] = detect_legend_key(chosen.title)
+        chosen.metadata["source"] = "curated_legend"
+        logger.info("Selected unused curated ghost legend: %s [key=%s]", chosen.title, chosen.metadata["legend_key"])
+        return chosen
+
+    # Once all curated legends have been told, generate a fresh non-duplicate folklore story via SEO + AI
+    if use_seo:
+        try:
+            from engine.ghost_seo_researcher import pick_seo_ghost_topic
+
+            seo_pick = pick_seo_ghost_topic(
+                gemini_key=api_key,
+                day_index=day_index,
+                history_records=history_records,
+                posted_titles=posted_titles,
+            )
+            effective_topic = str(seo_pick.get("topic", "")).strip()
+            seo_keyword = str(seo_pick.get("matched_keyword", "")).strip()
+            if effective_topic:
+                logger.info("SEO folklore pick [%s]: %s", seo_pick.get("source", "seo"), effective_topic)
+                dynamic = _generate_gemini_ghost_story(effective_topic, api_key=api_key)
+                if dynamic and not is_story_duplicate(
+                    dynamic.title,
+                    seo_keyword,
+                    history_records=history_records,
+                    posted_titles=posted_titles,
+                ):
+                    dynamic.metadata["legend_key"] = detect_legend_key(dynamic.title, seo_keyword)
+                    dynamic.metadata["source"] = str(seo_pick.get("source", "seo_ai"))
+                    return dynamic
+        except Exception as exc:
+            logger.warning("SEO folklore lookup failed (%s); falling back to oldest curated episode.", exc)
+
+    fallback = episodes[day_index % len(episodes)]
+    fallback.metadata["legend_key"] = detect_legend_key(fallback.title)
+    fallback.metadata["source"] = "curated_cycle_fallback"
+    return fallback

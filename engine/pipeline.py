@@ -11,6 +11,7 @@ from pathlib import Path
 from engine.dark_audio import generate_dark_ambient_bgm, synthesize_ghost_beat_audio
 from engine.dark_renderer import render_ghost_video
 from engine.ghost_story_generator import select_ghost_story
+from engine.history_store import record_posted_story
 from engine.publishers import publish_all_channels
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -68,6 +69,14 @@ def run_ghost_pipeline(
         if publish:
             logger.info("Stage 5: Publishing across Facebook, YouTube & TikTok...")
             results = publish_all_channels(final_output, story)
+            if any(str(v).startswith("http") or str(v).startswith("v_inbox") for v in results.values()):
+                record_posted_story(
+                    title=story.title,
+                    category=story.category,
+                    legend_key=str((story.metadata or {}).get("legend_key", "")),
+                    source=str((story.metadata or {}).get("source", "automation")),
+                    results=results,
+                )
 
         return {
             "title": story.title,
