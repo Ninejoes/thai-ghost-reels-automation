@@ -3,7 +3,8 @@ name: Ghost Cloud Auto-Publish Scheduler (24/7 Relay)
 on:
   workflow_dispatch:
   schedule:
-    # Single daily watchdog tick ~45 min before nightly 20:30 ICT prime-time long ghost episode
+    # Watchdog ticks ~45 min before each Bangkok slot (13:00 Photo Post & 20:30 Nightly Reel ICT)
+    - cron: '15 5 * * *'
     - cron: '45 12 * * *'
 
 permissions:
@@ -38,17 +39,20 @@ jobs:
           bkk_now = now + datetime.timedelta(hours=7)
           print(f"[Ghost Scheduler] Bangkok now: {bkk_now.strftime('%Y-%m-%d %H:%M:%S')} ICT", flush=True)
 
-          # Single daily peak horror prime-time slot in Bangkok (UTC+7): 20:30 ICT -> 13:30 UTC
-          slot_hours_utc = [(13, 30)]
+          # Daily Bangkok (UTC+7) ghost slots: 13:00 ICT (photo-post) and 20:30 ICT (reel)
+          slot_specs_utc = [
+              (6, 0, "photo-post"),
+              (13, 30, "reel"),
+          ]
           candidates = []
           for day_offset in (0, 1):
               base_date = (now + datetime.timedelta(days=day_offset)).date()
-              for h, m in slot_hours_utc:
+              for h, m, mode in slot_specs_utc:
                   dt = datetime.datetime(base_date.year, base_date.month, base_date.day, h, m, 0, tzinfo=datetime.timezone.utc)
                   if (dt - now).total_seconds() > 45:
-                      candidates.append(dt)
-          candidates.sort()
-          next_slot = candidates[0]
+                      candidates.append((dt, mode))
+          candidates.sort(key=lambda x: x[0])
+          next_slot, next_mode = candidates[0]
           wait_seconds = int((next_slot - now).total_seconds())
           bkk_slot = next_slot + datetime.timedelta(hours=7)
           print(f"[Ghost Scheduler] Next slot: {bkk_slot.strftime('%Y-%m-%d %H:%M:%S')} ICT ({wait_seconds}s)", flush=True)
@@ -84,10 +88,10 @@ jobs:
           )
           if not recent_active:
               subprocess.run(
-                  ["gh", "workflow", "run", "publish-ghost.yml", "-f", "publish=true", "--repo", repo],
+                  ["gh", "workflow", "run", "publish-ghost.yml", "-f", f"mode={next_mode}", "-f", "publish=true", "--repo", repo],
                   check=True,
               )
-              print("[Ghost Scheduler] publish-ghost.yml triggered!", flush=True)
+              print(f"[Ghost Scheduler] publish-ghost.yml ({next_mode}) triggered!", flush=True)
 
           time.sleep(60)
           subprocess.run(["gh", "workflow", "run", "cloud-scheduler.yml", "--repo", repo], check=True)

@@ -3,6 +3,14 @@ name: Thai Ghost Reels Publisher
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: 'Output mode (reel or photo-post)'
+        type: choice
+        options:
+          - reel
+          - photo-post
+        default: reel
+        required: false
       topic:
         description: 'Optional horror topic prompt (leave blank for rotating story)'
         required: false
@@ -53,7 +61,7 @@ jobs:
           .venv/bin/pip install -r requirements.txt
 
       - name: Render Ghost Reel (Preview Mode)
-        if: github.event_name == 'workflow_dispatch' && inputs.publish != true
+        if: github.event_name == 'workflow_dispatch' && inputs.publish != true && (inputs.mode == 'reel' || inputs.mode == '')
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
@@ -67,17 +75,40 @@ jobs:
           fi
           .venv/bin/python main.py "${TOPIC_ARG[@]}" --output outputs/ghost-reel.mp4
 
+      - name: Render or Publish Ghost SEO Photo Post
+        if: (github.event_name == 'workflow_dispatch' && inputs.mode == 'photo-post')
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          TOPIC_ARG=()
+          if [ -n "${{ inputs.topic }}" ]; then
+            TOPIC_ARG=(--topic "${{ inputs.topic }}")
+          fi
+          PUB_ARG=()
+          if [ "${{ inputs.publish }}" = "true" ]; then
+            PUB_ARG=(--publish)
+          fi
+          .venv/bin/python main.py --mode photo-post "${TOPIC_ARG[@]}" "${PUB_ARG[@]}" --output outputs/ghost-photo-post.png
+
       - name: Upload Ghost Reel Preview
         if: github.event_name == 'workflow_dispatch' && inputs.publish != true
         uses: actions/upload-artifact@v4
         with:
           name: ghost-reel-preview
-          path: outputs/*.mp4
+          path: |
+            outputs/*.mp4
+            outputs/*.png
           if-no-files-found: ignore
           retention-days: 1
 
       - name: Render and Publish Ghost Reel
-        if: github.event_name != 'workflow_dispatch' || inputs.publish == true
+        if: (github.event_name != 'workflow_dispatch' || inputs.publish == true) && inputs.mode != 'photo-post'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
