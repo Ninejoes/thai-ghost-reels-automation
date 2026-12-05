@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from engine.ghost_story_generator import select_ghost_story
+from engine.history_store import record_posted_story
 from engine.pipeline import run_ghost_pipeline
 from engine.publishers import publish_all_channels
 
@@ -24,6 +25,14 @@ def main() -> None:
     if args.publish_prebuilt:
         story = select_ghost_story(topic_prompt=args.topic.strip() if args.topic else None, use_seo=False)
         res_map = publish_all_channels(args.publish_prebuilt, story)
+        if any(str(v).startswith("http") or str(v).startswith("v_inbox") for v in res_map.values()):
+            record_posted_story(
+                title=story.title,
+                category=story.category,
+                legend_key=str((story.metadata or {}).get("legend_key", "")),
+                source="prebuilt_publish",
+                results=res_map,
+            )
         print("=" * 60)
         print("[THAI GHOST PREBUILT PUBLISH COMPLETE]")
         print(f"Title: {story.title} ({story.category})")
