@@ -8,11 +8,16 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from dataclasses import replace
+
+from engine.ai_illustrator import generate_beat_illustration
 from engine.dark_audio import generate_dark_ambient_bgm, synthesize_ghost_beat_audio
 from engine.dark_renderer import render_ghost_video
-from engine.ghost_story_generator import select_ghost_story
+from engine.dark_scenes import resolve_cohesive_still_scenes
+from engine.ghost_story_generator import select_ghost_story, select_seo_ghost_story_for_photo_post
 from engine.history_store import record_posted_story
-from engine.publishers import publish_all_channels
+from engine.photo_post import build_ghost_photo_story_caption, render_ghost_photo_card
+from engine.publishers import notify_ghost_caption, publish_all_channels, publish_facebook_photo_post
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -87,4 +92,73 @@ def run_ghost_pipeline(
             "facebook": results["facebook"],
             "youtube": results["youtube"],
             "tiktok": results["tiktok"],
+        }
+
+
+def run_ghost_photo_post_pipeline(
+    topic_prompt: str | None = None,
+    output_path: Path | None = None,
+    publish: bool = False,
+    history_path: Path | None = None,
+) -> dict[str, str]:
+    """Generates a 1080x1350 SEO Thai Ghost story photo card and publishes to Facebook Page."""
+    repo_root = Path(__file__).resolve().parent.parent
+    fonts_dir = repo_root / "assets" / "fonts"
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    cf_acc = os.environ.get("CF_ACCOUNT_ID", "").strip()
+    cf_tok = os.environ.get("CF_API_TOKEN", "").strip()
+
+    with tempfile.TemporaryDirectory(prefix="thai-ghost-photo-") as tmp_str:
+        work_dir = Path(tmp_str)
+        story = select_seo_ghost_story_for_photo_post(
+            topic_prompt=topic_prompt,
+            api_key=gemini_key,
+            history_path=history_path,
+        )
+        logger.info("Ghost Photo Post selected: %s [%s]", story.title, story.category)
+
+        scene_img: Path | None = None
+        if cf_acc and cf_tok and story.beats:
+            try:
+                b0 = story.beats[0]
+                prompt = (b0.visual_prompt or f"{b0.headline}, {b0.visual_cue}, {story.category}").strip()
+                scene_img = generate_beat_illustration(prompt, work_dir / "hero_art.jpg", cf_acc, cf_tok)
+            except Exception as exc:
+                logger.warning("AI photo art fallback to local scene: %s", exc)
+        if not scene_img:
+            candidates = resolve_cohesive_still_scenes(story, repo_root / "assets" / "scenes")
+            if candidates:
+                scene_img = candidates[0]
+
+        final_output = output_path or (repo_root / "outputs" / "ghost-photo-post.png")
+        render_ghost_photo_card(
+            story=story,
+            scene_image=scene_img,
+            fonts_dir=fonts_dir,
+            output_path=final_output,
+        )
+
+        photo_caption = build_ghost_photo_story_caption(story)
+        fb_status = "render_only"
+        if publish:
+            fb_status = publish_facebook_photo_post(final_output, story, caption_override=photo_caption)
+            notify_story = replace(story, caption=photo_caption)
+            results = {"facebook": fb_status, "youtube": "skip_photo_post", "tiktok": "skip_photo_post"}
+            notify_ghost_caption(notify_story, results)
+            if str(fb_status).startswith("http"):
+                record_posted_story(
+                    title=story.title,
+                    category=story.category,
+                    legend_key=str((story.metadata or {}).get("legend_key", "")),
+                    source=str((story.metadata or {}).get("source", "photo_post_seo")),
+                    results=results,
+                    history_path=history_path,
+                )
+
+        return {
+            "title": story.title,
+            "category": story.category,
+            "image_path": str(final_output),
+            "image_size": str(final_output.stat().st_size),
+            "facebook": fb_status,
         }

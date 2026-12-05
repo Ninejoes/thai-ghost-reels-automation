@@ -102,6 +102,33 @@ def publish_facebook_reel(video_path: Path, story: GhostStory) -> str:
     return f"https://www.facebook.com/{post_id}"
 
 
+def publish_facebook_photo_post(
+    image_path: Path,
+    story: GhostStory,
+    caption_override: str = "",
+) -> str:
+    """Publishes a 1080x1350 ghost folklore story card + narrative caption to Facebook Page."""
+    page_id = os.environ.get("FB_PAGE_ID", "").strip()
+    token = os.environ.get("FB_PAGE_TOKEN", "").strip()
+    if not (page_id and token):
+        return "skipped"
+
+    caption = (caption_override or story.caption).strip()
+    photos_url = f"https://graph.facebook.com/{GRAPH_VERSION}/{page_id}/photos"
+    with image_path.open("rb") as fh:
+        resp = requests.post(
+            photos_url,
+            data={"caption": caption, "published": "true", "access_token": token},
+            files={"source": (image_path.name, fh, "image/png")},
+            timeout=60,
+        )
+    if not resp.ok:
+        raise RuntimeError(f"Meta Photo Post failed ({resp.status_code}): {resp.text[:300]}")
+    data = resp.json()
+    post_id = data.get("post_id") or data.get("id") or ""
+    return f"https://www.facebook.com/{post_id}" if post_id else "published"
+
+
 def build_youtube_ghost_metadata(story: GhostStory, privacy_status: str = "public") -> dict[str, Any]:
     """Builds validated YouTube Data API v3 metadata tailored for Thai horror Shorts."""
     clean_title = " ".join(story.title.replace("<", "‹").replace(">", "›").split())

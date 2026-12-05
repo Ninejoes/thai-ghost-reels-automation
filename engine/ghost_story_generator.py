@@ -1316,3 +1316,74 @@ def select_ghost_story(
     fallback.metadata["legend_key"] = detect_legend_key(fallback.title)
     fallback.metadata["source"] = "curated_cycle_fallback"
     return fallback
+
+
+def select_seo_ghost_story_for_photo_post(
+    topic_prompt: str | None = None,
+    api_key: str = "",
+    history_path: Any = None,
+) -> GhostStory:
+    """Selects an UNUSED SEO folklore story for daily Facebook Photo Posts (never duplicating Reels)."""
+    episodes = _curated_episodes()
+    now = get_bangkok_now()
+    day_index = now.timetuple().tm_yday
+
+    explicit = (topic_prompt or "").strip()
+    if explicit:
+        return select_ghost_story(topic_prompt=explicit, api_key=api_key, use_seo=True, history_path=history_path)
+
+    history_records, posted_titles = collect_posted_signatures(history_path)
+
+    # 1. Pick an unused SEO folklore topic and generate an AI short-story + clues if keys exist
+    try:
+        from engine.ghost_seo_researcher import pick_seo_ghost_topic
+
+        # Offset day_index for photo posts (+7) so photo post & evening reel don't collide on fallback seeds
+        seo_pick = pick_seo_ghost_topic(
+            gemini_key=api_key,
+            day_index=day_index + 7,
+            history_records=history_records,
+            posted_titles=posted_titles,
+        )
+        effective_topic = str(seo_pick.get("topic", "")).strip()
+        seo_keyword = str(seo_pick.get("matched_keyword", "")).strip()
+        if effective_topic and not is_story_duplicate(
+            effective_topic,
+            seo_keyword,
+            history_records=history_records,
+            posted_titles=posted_titles,
+        ):
+            dynamic = _generate_gemini_ghost_story(effective_topic, api_key=api_key)
+            if dynamic and not is_story_duplicate(
+                dynamic.title,
+                seo_keyword,
+                history_records=history_records,
+                posted_titles=posted_titles,
+            ):
+                dynamic.metadata["legend_key"] = detect_legend_key(dynamic.title, seo_keyword)
+                dynamic.metadata["source"] = f"photo_post_{seo_pick.get('source', 'seo')}"
+                return dynamic
+    except Exception as exc:
+        logger.warning("SEO photo-post generation skipped (%s); selecting unused curated legend.", exc)
+
+    # 2. Pick an unused curated folklore legend (preferring reverse order from Reels so Photo & Reel stay apart)
+    fresh_curated = [
+        ep
+        for ep in reversed(episodes)
+        if not is_story_duplicate(
+            ep.title,
+            detect_legend_key(ep.title),
+            history_records=history_records,
+            posted_titles=posted_titles,
+        )
+    ]
+    if fresh_curated:
+        chosen = fresh_curated[0]
+        chosen.metadata["legend_key"] = detect_legend_key(chosen.title)
+        chosen.metadata["source"] = "photo_post_curated_seo"
+        return chosen
+
+    fallback = episodes[(day_index + 4) % len(episodes)]
+    fallback.metadata["legend_key"] = detect_legend_key(fallback.title)
+    fallback.metadata["source"] = "photo_post_fallback"
+    return fallback
