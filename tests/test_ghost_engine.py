@@ -14,9 +14,10 @@ from PIL import Image
 from engine.ai_illustrator import STYLE_PREFIX, generate_story_beat_images
 from engine.dark_scenes import compose_still_scene_frame, resolve_cohesive_still_scenes
 from engine.ghost_seo_researcher import fetch_trending_ghost_topics, pick_seo_ghost_topic
-from engine.ghost_story_generator import select_ghost_story
+from engine.ghost_story_generator import select_ghost_story, select_seo_ghost_story_for_photo_post
 from engine.history_store import is_story_duplicate, record_posted_story
-from engine.publishers import build_youtube_ghost_metadata, publish_all_channels
+from engine.pipeline import run_ghost_photo_post_pipeline
+from engine.publishers import build_youtube_ghost_metadata, publish_all_channels, publish_facebook_photo_post
 
 
 def _fake_png_b64() -> str:
@@ -137,6 +138,30 @@ class GhostEngineTests(unittest.TestCase):
         self.assertIn("เสือสมิง", pick["topic"])
         self.assertNotIn("ทะลุร้อยล้าน", pick["topic"])
         self.assertNotIn("Netflix", pick["topic"])
+
+    def test_photo_post_pipeline_never_repeats_reels(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            hist = Path(tmp) / "posted_stories.json"
+            # Suppose reel already posted ผ่าจ้าน and หมอผี
+            record_posted_story(title="พิธีผ่าจ้าน", category="ความเชื่อล้านนา", legend_key="ผ่าจ้าน", history_path=hist)
+            record_posted_story(title="อาคมหมอผี", category="ความเชื่อโบราณ", legend_key="หมอผี", history_path=hist)
+            out_png = Path(tmp) / "photo.png"
+            with patch.dict(os.environ, {}, clear=True):
+                res = run_ghost_photo_post_pipeline(output_path=out_png, publish=False, history_path=hist)
+                self.assertTrue(out_png.exists() and out_png.stat().st_size > 50_000)
+                with Image.open(out_png) as im:
+                    self.assertEqual(im.size, (1080, 1350))
+                self.assertNotIn("ผ่าจ้าน", res["title"])
+                self.assertNotIn("หมอผี", res["title"])
+                # Also ensure next reel won't repeat the photo post story
+                record_posted_story(
+                    title=res["title"],
+                    category=res["category"],
+                    history_path=hist,
+                )
+                next_reel = select_ghost_story(history_path=hist)
+                self.assertNotEqual(next_reel.title, res["title"])
+                self.assertEqual(publish_facebook_photo_post(out_png, next_reel), "skipped")
 
 
 if __name__ == "__main__":
