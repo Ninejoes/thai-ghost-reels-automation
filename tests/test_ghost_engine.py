@@ -13,8 +13,9 @@ from PIL import Image
 
 from engine.ai_illustrator import STYLE_PREFIX, generate_story_beat_images
 from engine.dark_scenes import compose_still_scene_frame, resolve_cohesive_still_scenes
-from engine.ghost_seo_researcher import fetch_trending_ghost_topics
+from engine.ghost_seo_researcher import fetch_trending_ghost_topics, pick_seo_ghost_topic
 from engine.ghost_story_generator import select_ghost_story
+from engine.history_store import is_story_duplicate, record_posted_story
 from engine.publishers import build_youtube_ghost_metadata, publish_all_channels
 
 
@@ -90,6 +91,52 @@ class GhostEngineTests(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=True):
             res = publish_all_channels(Path("/tmp/none.mp4"), story)
         self.assertEqual(res, {"facebook": "skipped", "youtube": "skipped", "tiktok": "skipped"})
+
+    def test_history_prevents_duplicate_and_rotates_curated_legends(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            hist = Path(tmp) / "posted_stories.json"
+            record_posted_story(
+                title="อาคมหมอผี & โหงพราย คืออะไร?",
+                category="ความเชื่อโบราณ",
+                legend_key="หมอผี",
+                history_path=hist,
+            )
+            self.assertTrue(
+                is_story_duplicate(
+                    "คำสารภาพของหมอผี ต่อยอดสู่หนังผีร้อยล้าน",
+                    history_records=[{"title": "อาคมหมอผี", "legend_key": "หมอผี"}],
+                )
+            )
+            picked_titles: list[str] = []
+            with patch.dict(os.environ, {}, clear=True):
+                for _ in range(5):
+                    st = select_ghost_story(history_path=hist)
+                    self.assertNotIn("หมอผี", st.title)
+                    self.assertNotIn(st.title, picked_titles)
+                    picked_titles.append(st.title)
+                    record_posted_story(
+                        title=st.title,
+                        category=st.category,
+                        legend_key=str(st.metadata.get("legend_key", "")),
+                        history_path=hist,
+                    )
+            self.assertEqual(len(set(picked_titles)), 5)
+
+    def test_seo_filters_movie_pr_noise_and_respects_history(self) -> None:
+        fake_rss = """<?xml version="1.0" encoding="UTF-8"?>
+        <rss><channel>
+          <item><title>คำสารภาพของหมอผี ทะลุร้อยล้านใน 5 วัน - News</title></item>
+          <item><title>ข้างบ้าน หนังผีไทย เข้า Netflix รายได้ 130 ล้านบาท - News</title></item>
+          <item><title>เปิดตำนานเสือสมิงเขาขวาง ลี้ลับเมืองกาญจน์ - Folk</title></item>
+        </channel></rss>"""
+        fake_resp = MagicMock(ok=True, text=fake_rss)
+        with patch("engine.ghost_seo_researcher.requests.get", return_value=fake_resp):
+            pick = pick_seo_ghost_topic(
+                history_records=[{"title": "พิธีผ่าจ้าน คืออะไร?", "legend_key": "ผ่าจ้าน"}],
+            )
+        self.assertIn("เสือสมิง", pick["topic"])
+        self.assertNotIn("ทะลุร้อยล้าน", pick["topic"])
+        self.assertNotIn("Netflix", pick["topic"])
 
 
 if __name__ == "__main__":
