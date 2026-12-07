@@ -163,6 +163,29 @@ class GhostEngineTests(unittest.TestCase):
                 self.assertNotEqual(next_reel.title, res["title"])
                 self.assertEqual(publish_facebook_photo_post(out_png, next_reel), "skipped")
 
+    def test_ai_illustrator_per_beat_fallback_preserves_partial_success(self) -> None:
+        story = select_ghost_story(topic_prompt="พิธีผ่าจ้าน")
+        fake_ok = MagicMock(ok=True, status_code=200, headers={"content-type": "application/json"})
+        fake_ok.json.return_value = {"result": {"image": _fake_png_b64()}}
+        fake_err = MagicMock(ok=False, status_code=429, text="daily neurons quota exceeded")
+        calls = 0
+
+        def _side_effect(*_args, **_kwargs):
+            nonlocal calls
+            calls += 1
+            return fake_ok if calls <= 2 else fake_err
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with (
+                patch.dict(os.environ, {"CF_ACCOUNT_ID": "acc1", "CF_API_TOKEN": "tok1"}, clear=True),
+                patch("engine.ai_illustrator.requests.post", side_effect=_side_effect),
+            ):
+                imgs = generate_story_beat_images(story, Path(tmp))
+            self.assertIsNotNone(imgs)
+            self.assertEqual(len(imgs), len(story.beats))
+            for p in imgs:
+                self.assertTrue(p.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -19,9 +19,10 @@ from engine.history_store import collect_posted_signatures, detect_legend_key, i
 
 logger = logging.getLogger(__name__)
 
-GEMINI_GENERATE_URL = (
-    "https://generativelanguage.googleapis.com/v1beta/models/"
-    "gemini-3.8-flash:generateContent"
+GEMINI_MODELS = (
+    "gemini-2.5-flash",
+    "gemini-2.0-flash",
+    "gemini-3.1-pro-preview",
 )
 
 
@@ -1212,24 +1213,26 @@ def _generate_gemini_ghost_story(topic_prompt: str, api_key: str) -> GhostStory 
     """Optionally asks Gemini (or free Cloudflare LLM) to draft an 8-scene Thai folklore story."""
     if api_key:
         system = _story_system_prompt()
-        try:
-            resp = requests.post(
-                f"{GEMINI_GENERATE_URL}?key={api_key}",
-                json={
-                    "contents": [{"parts": [{"text": f"{system}\n\nหัวข้อและแนว SEO: {topic_prompt}"}]}],
-                    "generationConfig": {"responseMimeType": "application/json", "temperature": 0.85},
-                },
-                timeout=35,
-            )
-            if resp.ok:
-                raw_text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
-                parsed = _parse_ai_story_json(raw_text, topic_prompt)
-                if parsed:
-                    return parsed
-            else:
-                logger.warning("Gemini folklore generation HTTP %s; trying Cloudflare LLM / curated library", resp.status_code)
-        except Exception as exc:
-            logger.warning("Gemini folklore generation fallback: %s", exc)
+        for model_name in GEMINI_MODELS:
+            try:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+                resp = requests.post(
+                    f"{url}?key={api_key}",
+                    json={
+                        "contents": [{"parts": [{"text": f"{system}\n\nหัวข้อและแนว SEO: {topic_prompt}"}]}],
+                        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.85},
+                    },
+                    timeout=35,
+                )
+                if resp.ok:
+                    raw_text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+                    parsed = _parse_ai_story_json(raw_text, topic_prompt)
+                    if parsed:
+                        return parsed
+                else:
+                    logger.warning("Gemini (%s) folklore HTTP %s; trying next fallback", model_name, resp.status_code)
+            except Exception as exc:
+                logger.warning("Gemini (%s) folklore generation fallback: %s", model_name, exc)
     return _generate_cf_ghost_story(topic_prompt)
 
 

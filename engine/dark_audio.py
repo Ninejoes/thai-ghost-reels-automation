@@ -29,7 +29,19 @@ def synthesize_ghost_beat_audio(
     """Synthesizes natural warm male Thai storytelling narration to 48kHz stereo WAV."""
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     tmp_mp3 = work_dir / f"{out_wav.stem}.mp3"
-    asyncio.run(_edge_tts_save(text.strip(), tmp_mp3, voice=voice, rate=rate, pitch=pitch))
+    last_exc: Exception | None = None
+    for attempt in range(3):
+        try:
+            asyncio.run(_edge_tts_save(text.strip(), tmp_mp3, voice=voice, rate=rate, pitch=pitch))
+            if tmp_mp3.is_file() and tmp_mp3.stat().st_size > 1000:
+                break
+        except Exception as exc:
+            last_exc = exc
+            logger.warning("Edge-TTS attempt %d/3 failed (%s); retrying...", attempt + 1, exc)
+            import time as _time
+            _time.sleep(2 * (attempt + 1))
+    else:
+        raise RuntimeError(f"Edge-TTS failed after 3 attempts: {last_exc}")
 
     # Warm studio-mic EQ + subtle 18ms room ambience to remove harsh robotic TTS metallic resonance
     af_chain = (

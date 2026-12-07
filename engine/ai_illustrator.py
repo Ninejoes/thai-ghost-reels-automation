@@ -126,9 +126,9 @@ def generate_story_beat_images(
         return None
 
     mode = os.environ.get("CF_IMAGE_MODEL", "hybrid").strip().lower()
-    # 5 Lucid images (~7,750 Neurons) + remaining FLUX images (~80 Neurons each) fits cleanly under 10k free Neurons/day
-    max_lucid_env = os.environ.get("MAX_LUCID_IMAGES", "5").strip()
-    max_lucid = int(max_lucid_env) if max_lucid_env.isdigit() else 5
+    # Default 2 Lucid hero images (~3,100 Neurons) + remaining FLUX (~80 Neurons each) fits well under 10k/day even after 13:00 Photo Post
+    max_lucid_env = os.environ.get("MAX_LUCID_IMAGES", "2").strip()
+    max_lucid = int(max_lucid_env) if max_lucid_env.isdigit() else 2
     if mode == "flux":
         lucid_indices: set[int] = set()
     elif mode == "lucid":
@@ -136,9 +136,17 @@ def generate_story_beat_images(
     else:
         lucid_indices = _select_lucid_indices(len(story.beats), max_lucid)
 
+    from engine.dark_scenes import resolve_cohesive_still_scenes
+
+    fallback_scenes = resolve_cohesive_still_scenes(
+        story,
+        Path(__file__).resolve().parent.parent / "assets" / "scenes",
+    )
+
     gen_dir = work_dir / "ai_scenes"
     gen_dir.mkdir(parents=True, exist_ok=True)
     paths: list[Path] = []
+    ai_ok_count = 0
     for idx, beat in enumerate(story.beats):
         scene_desc = (beat.visual_prompt or f"{beat.headline}, {beat.visual_cue}, {story.category}").strip()
         out_p = gen_dir / f"beat_{idx:02d}_{beat.beat_id}.jpg"
@@ -147,7 +155,13 @@ def generate_story_beat_images(
             model_tag = "flux-1-schnell" if prefer_flux else "lucid-origin"
             logger.info("Generating Thai cartoon beat %d/%d (%s via %s)...", idx + 1, len(story.beats), beat.beat_id, model_tag)
             paths.append(generate_beat_illustration(scene_desc, out_p, acc, tok, prefer_flux=prefer_flux))
+            ai_ok_count += 1
         except Exception as exc:
-            logger.warning("AI illustration failed on beat %d: %s", idx + 1, exc)
-            return None
+            logger.warning("AI illustration failed on beat %d (%s); using cohesive still fallback for this beat", idx + 1, exc)
+            if idx < len(fallback_scenes) and fallback_scenes[idx].is_file():
+                paths.append(fallback_scenes[idx])
+            else:
+                return None
+    if ai_ok_count == 0:
+        return None
     return paths

@@ -35,8 +35,10 @@ def render_ghost_video(
     """Renders 1080x1920 still-illustrated Ghost Reel changing cleanly at every beat."""
     scenes_dir = fonts_dir.parent / "scenes"
     ai_scenes = generate_story_beat_images(story, work_dir)
-    if ai_scenes is None and os.environ.get("REQUIRE_AI_IMAGES", "").strip().lower() == "true":
-        raise RuntimeError("AI image generation failed and REQUIRE_AI_IMAGES=true blocks fallback stock scenes")
+    if ai_scenes is None:
+        if os.environ.get("STRICT_AI_IMAGES_FAIL", "").strip().lower() == "true":
+            raise RuntimeError("AI image generation failed and STRICT_AI_IMAGES_FAIL=true blocks fallback stock scenes")
+        logger.warning("AI image generation unavailable/exhausted; falling back cleanly to cohesive still folklore scenes.")
     scene_paths = ai_scenes or resolve_cohesive_still_scenes(story, scenes_dir)
 
     concat_list = work_dir / "audio_concat.txt"
@@ -83,19 +85,15 @@ def render_ghost_video(
         )
         seg_dur = dur + (fade_sec if idx < len(scene_paths) - 1 else 0.4)
         seg_mp4 = work_dir / f"seg_{idx:02d}.mp4"
-        # Clean 1.00 -> 1.04 ultra-subtle calm zoom so still paintings stay razor sharp
-        frames = max(30, int(round(seg_dur * 30)))
-        vf = (
-            f"scale=1620:2880:flags=lanczos,"
-            f"zoompan=z='min(zoom+0.00014,1.04)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s=1080x1920:fps=30,"
-            f"format=yuv420p"
-        )
+        # Steady, razor-sharp 1080x1920 @ 30fps still painting (zero zoompan pixel jitter)
+        vf = "scale=1080:1920:flags=lanczos,format=yuv420p"
         subprocess.run(
             [
                 "ffmpeg", "-y", "-v", "error",
-                "-loop", "1", "-i", str(frame_png),
+                "-loop", "1", "-framerate", "30", "-i", str(frame_png),
                 "-t", f"{seg_dur:.3f}",
                 "-vf", vf,
+                "-r", "30",
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
                 "-pix_fmt", "yuv420p",
                 str(seg_mp4),
