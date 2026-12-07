@@ -126,9 +126,9 @@ def generate_story_beat_images(
         return None
 
     mode = os.environ.get("CF_IMAGE_MODEL", "hybrid").strip().lower()
-    # Default 2 Lucid hero images (~3,100 Neurons) + remaining FLUX (~80 Neurons each) fits well under 10k/day even after 13:00 Photo Post
-    max_lucid_env = os.environ.get("MAX_LUCID_IMAGES", "2").strip()
-    max_lucid = int(max_lucid_env) if max_lucid_env.isdigit() else 2
+    # Default 1 Lucid cover/hook (~1,550 Neurons) + FLUX beats (~80 each) ≈ 2,110/Reel + 1,550 Photo = ~3,660/day (safe <10k)
+    max_lucid_env = os.environ.get("MAX_LUCID_IMAGES", "1").strip()
+    max_lucid = int(max_lucid_env) if max_lucid_env.isdigit() else 1
     if mode == "flux":
         lucid_indices: set[int] = set()
     elif mode == "lucid":
@@ -147,17 +147,28 @@ def generate_story_beat_images(
     gen_dir.mkdir(parents=True, exist_ok=True)
     paths: list[Path] = []
     ai_ok_count = 0
+    quota_exhausted = False
     for idx, beat in enumerate(story.beats):
         scene_desc = (beat.visual_prompt or f"{beat.headline}, {beat.visual_cue}, {story.category}").strip()
         out_p = gen_dir / f"beat_{idx:02d}_{beat.beat_id}.jpg"
         prefer_flux = idx not in lucid_indices
+        if quota_exhausted:
+            if idx < len(fallback_scenes) and fallback_scenes[idx].is_file():
+                paths.append(fallback_scenes[idx])
+                continue
+            return None
         try:
             model_tag = "flux-1-schnell" if prefer_flux else "lucid-origin"
             logger.info("Generating Thai cartoon beat %d/%d (%s via %s)...", idx + 1, len(story.beats), beat.beat_id, model_tag)
             paths.append(generate_beat_illustration(scene_desc, out_p, acc, tok, prefer_flux=prefer_flux))
             ai_ok_count += 1
         except Exception as exc:
-            logger.warning("AI illustration failed on beat %d (%s); using cohesive still fallback for this beat", idx + 1, exc)
+            err_low = str(exc).lower()
+            if "429" in err_low or "4006" in err_low or "neurons" in err_low or "daily free allocation" in err_low:
+                quota_exhausted = True
+                logger.warning("Cloudflare AI daily Neurons quota reached on beat %d; switching remaining beats cleanly to still folklore art.", idx + 1)
+            else:
+                logger.warning("AI illustration failed on beat %d (%s); using cohesive still fallback for this beat", idx + 1, exc)
             if idx < len(fallback_scenes) and fallback_scenes[idx].is_file():
                 paths.append(fallback_scenes[idx])
             else:
