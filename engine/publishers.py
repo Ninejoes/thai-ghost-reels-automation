@@ -116,15 +116,20 @@ def publish_facebook_reel(video_path: Path, story: GhostStory) -> str:
 
     if last_err is not None:
         logger.warning("Meta Reel failed after 3 attempts (%s); falling back to /{page_id}/videos...", last_err)
-        with video_path.open("rb") as fh:
-            vr = requests.post(
-                f"https://graph.facebook.com/{GRAPH_VERSION}/{page_id}/videos",
-                data={"description": story.caption, "title": _meta_safe_title(story.title), "published": "true", "access_token": token},
-                files={"source": (video_path.name, fh, "video/mp4")},
-                timeout=300,
-            )
-        if not vr.ok:
-            raise last_err
+        vr = None
+        for host in ("graph-video.facebook.com", "graph.facebook.com"):
+            with video_path.open("rb") as fh:
+                vr = requests.post(
+                    f"https://{host}/{GRAPH_VERSION}/{page_id}/videos",
+                    data={"description": story.caption, "title": _meta_safe_title(story.title), "published": "true", "access_token": token},
+                    files={"source": (video_path.name, fh, "video/mp4")},
+                    timeout=300,
+                )
+            if vr.ok:
+                break
+            logger.warning("Fallback /{page_id}/videos on %s failed (%s): %s", host, vr.status_code, vr.text[:250])
+        if not (vr and vr.ok):
+            raise RuntimeError(f"{last_err} | fallback={vr.status_code if vr else 'none'}: {vr.text[:200] if vr else ''}")
         post_id = vr.json().get("id")
 
     return f"https://www.facebook.com/{post_id}"
@@ -143,13 +148,19 @@ def publish_facebook_photo_post(
 
     caption = (caption_override or story.caption).strip()
     photos_url = f"https://graph.facebook.com/{GRAPH_VERSION}/{page_id}/photos"
-    with image_path.open("rb") as fh:
-        resp = requests.post(
-            photos_url,
-            data={"caption": caption, "published": "true", "access_token": token},
-            files={"source": (image_path.name, fh, "image/png")},
-            timeout=60,
-        )
+    resp = None
+    for attempt in range(1, 4):
+        with image_path.open("rb") as fh:
+            resp = requests.post(
+                photos_url,
+                data={"caption": caption, "published": "true", "access_token": token},
+                files={"source": (image_path.name, fh, "image/png")},
+                timeout=60,
+            )
+        if resp.ok or resp.status_code < 500 or attempt >= 3:
+            break
+        logger.warning("Meta Photo Post HTTP %s; retrying in %ds...", resp.status_code, 10 * attempt)
+        time.sleep(10 * attempt)
     if not resp.ok:
         raise RuntimeError(f"Meta Photo Post failed ({resp.status_code}): {resp.text[:300]}")
     data = resp.json()
