@@ -13,6 +13,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 from pathlib import Path
 from typing import Any
 
@@ -52,53 +53,80 @@ def publish_facebook_reel(video_path: Path, story: GhostStory) -> str:
         return "skipped"
 
     start_url = f"https://graph.facebook.com/{GRAPH_VERSION}/{page_id}/video_reels"
-    start_resp = requests.post(
-        start_url,
-        data={"upload_phase": "START", "access_token": token},
-        timeout=30,
-    )
-    if not start_resp.ok:
-        raise RuntimeError(f"Meta START failed ({start_resp.status_code}): {start_resp.text[:300]}")
-
-    start_data = start_resp.json()
-    video_id = start_data.get("video_id")
-    upload_url = start_data.get("upload_url")
-    if not (video_id and upload_url):
-        raise RuntimeError(f"Meta START missing video_id/upload_url: {start_data}")
-
     video_bytes = video_path.read_bytes()
-    up_resp = requests.post(
-        upload_url,
-        headers={
-            "Authorization": f"OAuth {token}",
-            "offset": "0",
-            "file_size": str(len(video_bytes)),
-            "Content-Type": "application/octet-stream",
-        },
-        data=video_bytes,
-        timeout=300,
-    )
-    if not up_resp.ok:
-        raise RuntimeError(f"Meta upload failed ({up_resp.status_code}): {up_resp.text[:300]}")
+    post_id = video_id = None
+    last_err: Exception | None = None
+    for attempt in range(1, 4):
+        try:
+            start_resp = requests.post(
+                start_url,
+                data={"upload_phase": "START", "access_token": token},
+                timeout=30,
+            )
+            if not start_resp.ok:
+                raise RuntimeError(f"Meta START failed ({start_resp.status_code}): {start_resp.text[:300]}")
 
-    finish_data = {
-        "upload_phase": "FINISH",
-        "video_id": video_id,
-        "video_state": "PUBLISHED",
-        "title": _meta_safe_title(story.title),
-        "description": story.caption,
-        "access_token": token,
-    }
-    fin_resp = requests.post(start_url, data=finish_data, timeout=30)
-    if not fin_resp.ok and "1363143" in fin_resp.text:
-        logger.warning("Meta FINISH rejected title length (1363143); retrying without title...")
-        finish_data.pop("title", None)
-        fin_resp = requests.post(start_url, data=finish_data, timeout=30)
-    if not fin_resp.ok:
-        raise RuntimeError(f"Meta FINISH failed ({fin_resp.status_code}): {fin_resp.text[:300]}")
+            start_data = start_resp.json()
+            video_id = start_data.get("video_id")
+            upload_url = start_data.get("upload_url")
+            if not (video_id and upload_url):
+                raise RuntimeError(f"Meta START missing video_id/upload_url: {start_data}")
 
-    fin = fin_resp.json()
-    post_id = fin.get("post_id") or fin.get("video_id") or video_id
+            up_resp = requests.post(
+                upload_url,
+                headers={
+                    "Authorization": f"OAuth {token}",
+                    "offset": "0",
+                    "file_size": str(len(video_bytes)),
+                    "Content-Type": "application/octet-stream",
+                },
+                data=video_bytes,
+                timeout=300,
+            )
+            if not up_resp.ok:
+                raise RuntimeError(f"Meta upload failed ({up_resp.status_code}): {up_resp.text[:300]}")
+
+            finish_data = {
+                "upload_phase": "FINISH",
+                "video_id": video_id,
+                "video_state": "PUBLISHED",
+                "title": _meta_safe_title(story.title),
+                "description": story.caption,
+                "access_token": token,
+            }
+            fin_resp = requests.post(start_url, data=finish_data, timeout=30)
+            if not fin_resp.ok and "1363143" in fin_resp.text:
+                logger.warning("Meta FINISH rejected title length (1363143); retrying without title...")
+                finish_data.pop("title", None)
+                fin_resp = requests.post(start_url, data=finish_data, timeout=30)
+            if not fin_resp.ok:
+                raise RuntimeError(f"Meta FINISH failed ({fin_resp.status_code}): {fin_resp.text[:300]}")
+
+            fin = fin_resp.json()
+            post_id = fin.get("post_id") or fin.get("video_id") or video_id
+            last_err = None
+            break
+        except Exception as exc:
+            last_err = exc
+            if "190" in str(exc) or attempt >= 3:
+                break
+            wait_s = 12 * attempt
+            logger.warning("Meta Reel attempt %d/3 failed (%s); retrying in %ds...", attempt, exc, wait_s)
+            time.sleep(wait_s)
+
+    if last_err is not None:
+        logger.warning("Meta Reel failed after 3 attempts (%s); falling back to /{page_id}/videos...", last_err)
+        with video_path.open("rb") as fh:
+            vr = requests.post(
+                f"https://graph.facebook.com/{GRAPH_VERSION}/{page_id}/videos",
+                data={"description": story.caption, "title": _meta_safe_title(story.title), "published": "true", "access_token": token},
+                files={"source": (video_path.name, fh, "video/mp4")},
+                timeout=300,
+            )
+        if not vr.ok:
+            raise last_err
+        post_id = vr.json().get("id")
+
     return f"https://www.facebook.com/{post_id}"
 
 
