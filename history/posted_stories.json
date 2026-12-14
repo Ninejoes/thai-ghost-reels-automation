@@ -111,16 +111,6 @@
       "tiktok": "skip_photo_post"
     },
     {
-      "title": "ทำไมโบราณห้ามเคาะจานข้าว? ที่มาความเชื่อเรื่อง 'เปรต' และวิญญาณหิวโหย",
-      "legend_key": "เปรต",
-      "category": "ข้อห้ามโบราณ",
-      "source": "curated_legend",
-      "published_at": "2026-12-10T20:31:54+07:00",
-      "facebook": "https://www.facebook.com/122131316991459713",
-      "youtube": "https://www.youtube.com/shorts/3n8PIpN21Sk",
-      "tiktok": "tiktok:inbox:v_inbox_file~v2.7717667467333502984"
-    },
-    {
       "title": "อาถรรพ์เรือนไม้โบราณ: ความลับหลังเที่ยงคืนที่ห้ามขานรับ",
       "legend_key": "",
       "category": "ตำนานผีไทย",
@@ -179,6 +169,16 @@
       "facebook": "https://www.facebook.com/122131856067459713",
       "youtube": "https://www.youtube.com/shorts/MDffzwqNi8k",
       "tiktok": "tiktok:inbox:v_inbox_file~v2.7718781066773645318"
+    },
+    {
+      "title": "ทำไมโบราณห้ามเคาะจานข้าว? ที่มาความเชื่อเรื่อง 'เปรต' และวิญญาณหิวโหย",
+      "legend_key": "เปรต",
+      "category": "ข้อห้ามโบราณ",
+      "source": "photo_post_fallback",
+      "published_at": "2026-12-14T13:24:17+07:00",
+      "facebook": "https://www.facebook.com/1341847902335030_122131979961459713",
+      "youtube": "skip_photo_post",
+      "tiktok": "skip_photo_post"
     }
   ]
 }
