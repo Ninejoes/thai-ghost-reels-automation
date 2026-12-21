@@ -161,16 +161,6 @@
       "tiktok": "tiktok:inbox:v_inbox_file~v2.7719894090205267969"
     },
     {
-      "title": "ทำไมโบราณห้ามหวีผมหน้ากระจกตอนกลางคืน? ความเชื่อเรื่องขวัญและเงาสะท้อน",
-      "legend_key": "หวีผม",
-      "category": "ความเชื่อโบราณ",
-      "source": "photo_post_curated_seo",
-      "published_at": "2026-12-17T13:02:08+07:00",
-      "facebook": "https://www.facebook.com/1341847902335030_122132661987459713",
-      "youtube": "skip_photo_post",
-      "tiktok": "skip_photo_post"
-    },
-    {
       "title": "ผีปอบคืออะไร? ที่มาความเชื่อเรื่อง 'ผิดครู' กับอาถรรพ์ว่านไฟ",
       "legend_key": "ปอบ",
       "category": "ความเชื่ออีสาน",
@@ -249,6 +239,16 @@
       "facebook": "https://www.facebook.com/1341847902335030_122133456819459713",
       "youtube": "skip_photo_post",
       "tiktok": "skip_photo_post"
+    },
+    {
+      "title": "ทำไมโบราณห้ามหวีผมหน้ากระจกตอนกลางคืน? ความเชื่อเรื่องขวัญและเงาสะท้อน",
+      "legend_key": "หวีผม",
+      "category": "ความเชื่อโบราณ",
+      "source": "curated_cycle_fallback",
+      "published_at": "2026-12-21T20:32:45+07:00",
+      "facebook": "https://www.facebook.com/122133520563459713",
+      "youtube": "paused_72h",
+      "tiktok": "tiktok:inbox:v_inbox_file~v2.7721749514289416244"
     }
   ]
 }
