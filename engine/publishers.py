@@ -199,14 +199,14 @@ def build_youtube_ghost_metadata(story: GhostStory, privacy_status: str = "publi
 
 def publish_youtube_short(video_path: Path, story: GhostStory) -> str:
     """Uploads vertical ghost Reel to dedicated YouTube channel if YT_* secrets are set."""
-    if os.environ.get("YT_DISABLE_PAUSE") != "1" and datetime.now(timezone.utc) < YOUTUBE_PAUSE_UNTIL_UTC:
-        logger.info("YouTube upload paused until %s (72h cooldown; Facebook/TikTok unaffected)", YOUTUBE_PAUSE_UNTIL_UTC.isoformat())
-        return "paused_72h"
     cid = os.environ.get("YT_CLIENT_ID", "").strip()
     csec = os.environ.get("YT_CLIENT_SECRET", "").strip()
     rtok = os.environ.get("YT_REFRESH_TOKEN", "").strip()
     if not (cid and csec and rtok):
         return "skipped"
+    if os.environ.get("YT_DISABLE_PAUSE") != "1" and datetime.now(timezone.utc) < YOUTUBE_PAUSE_UNTIL_UTC:
+        logger.info("YouTube upload paused until %s (72h cooldown; Facebook/TikTok unaffected)", YOUTUBE_PAUSE_UNTIL_UTC.isoformat())
+        return "paused_72h"
 
     tok_resp = requests.post(
         GOOGLE_TOKEN_URL,
