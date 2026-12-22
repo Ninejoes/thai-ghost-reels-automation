@@ -161,16 +161,6 @@
       "tiktok": "tiktok:inbox:v_inbox_file~v2.7720265351985809428"
     },
     {
-      "title": "ตำนานเสือสมิงเขาขวาง! ทำไมเสียงคนรู้จักเรียกชื่อกลางป่าห้ามขานรับเด็ดขาด",
-      "legend_key": "เสือสมิง",
-      "category": "ตำนานผีป่า",
-      "source": "photo_post_fallback",
-      "published_at": "2026-12-18T13:01:19+07:00",
-      "facebook": "https://www.facebook.com/1341847902335030_122132873769459713",
-      "youtube": "skip_photo_post",
-      "tiktok": "skip_photo_post"
-    },
-    {
       "title": "ทำไมโบราณห้ามเคาะจานข้าว? ที่มาความเชื่อเรื่อง 'เปรต' และวิญญาณหิวโหย",
       "legend_key": "เปรต",
       "category": "ข้อห้ามโบราณ",
@@ -249,6 +239,16 @@
       "facebook": "https://www.facebook.com/1341847902335030_122133635325459713",
       "youtube": "skip_photo_post",
       "tiktok": "skip_photo_post"
+    },
+    {
+      "title": "ตำนานเสือสมิงเขาขวาง! ทำไมเสียงคนรู้จักเรียกชื่อกลางป่าห้ามขานรับเด็ดขาด",
+      "legend_key": "เสือสมิง",
+      "category": "ตำนานผีป่า",
+      "source": "curated_cycle_fallback",
+      "published_at": "2026-12-22T20:34:48+07:00",
+      "facebook": "https://www.facebook.com/122133706185459713",
+      "youtube": "paused_72h",
+      "tiktok": "tiktok:inbox:v_inbox_file~v2.7722121016408541236"
     }
   ]
 }
