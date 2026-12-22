@@ -1,16 +1,6 @@
 {
   "posted": [
     {
-      "title": "อาคมหมอผี & โหงพราย คืออะไร? เปิดความเชื่อเรื่องเล่นของที่ไม่มีวันถอยหลังได้",
-      "legend_key": "หมอผี",
-      "category": "ความเชื่อโบราณ",
-      "source": "preseeded_recent_broadcast",
-      "published_at": "2026-12-03T20:30:00+07:00",
-      "facebook": "published_prior",
-      "youtube": "published_prior",
-      "tiktok": "published_prior"
-    },
-    {
       "title": "คำสารภาพของหมอผี โหงพราย และคาถาอาคมโบราณ คืออะไร",
       "legend_key": "โหงพราย",
       "category": "ความเชื่อโบราณ",
@@ -249,6 +239,16 @@
       "facebook": "https://www.facebook.com/122133520563459713",
       "youtube": "paused_72h",
       "tiktok": "tiktok:inbox:v_inbox_file~v2.7721749514289416244"
+    },
+    {
+      "title": "อาคมหมอผี & โหงพราย คืออะไร? เปิดความเชื่อเรื่องเล่นของที่ไม่มีวันถอยหลังได้",
+      "legend_key": "หมอผี",
+      "category": "ความเชื่อโบราณ",
+      "source": "photo_post_fallback",
+      "published_at": "2026-12-22T13:01:55+07:00",
+      "facebook": "https://www.facebook.com/1341847902335030_122133635325459713",
+      "youtube": "skip_photo_post",
+      "tiktok": "skip_photo_post"
     }
   ]
 }
