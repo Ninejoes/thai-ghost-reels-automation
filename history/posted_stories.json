@@ -171,16 +171,6 @@
       "tiktok": "tiktok:inbox:v_inbox_file~v2.7720636393609742357"
     },
     {
-      "title": "ตำนานแม่นาคพระโขนง ฉบับเรื่องเล่าชาวบ้าน! วินาทีมือยาวเก็บมะนาวใต้ถุน",
-      "legend_key": "แม่นาค",
-      "category": "ตำนานผีไทย",
-      "source": "photo_post_fallback",
-      "published_at": "2026-12-19T13:01:54+07:00",
-      "facebook": "https://www.facebook.com/1341847902335030_122133091839459713",
-      "youtube": "skip_photo_post",
-      "tiktok": "skip_photo_post"
-    },
-    {
       "title": "อาถรรพ์ผีมรดก: ตำนานนวลบ้านไม้เรือนไทย",
       "legend_key": "",
       "category": "ตำนานผีไทย",
@@ -259,6 +249,16 @@
       "facebook": "https://www.facebook.com/122133829467459713",
       "youtube": "paused_72h",
       "tiktok": "tiktok:inbox:v_inbox_file~v2.7722380486034884614"
+    },
+    {
+      "title": "ตำนานแม่นาคพระโขนง ฉบับเรื่องเล่าชาวบ้าน! วินาทีมือยาวเก็บมะนาวใต้ถุน",
+      "legend_key": "แม่นาค",
+      "category": "ตำนานผีไทย",
+      "source": "curated_cycle_fallback",
+      "published_at": "2026-12-23T20:34:04+07:00",
+      "facebook": "https://www.facebook.com/122133892821459713",
+      "youtube": "paused_72h",
+      "tiktok": "tiktok:inbox:v_inbox_file~v2.7722492036717086726"
     }
   ]
 }
