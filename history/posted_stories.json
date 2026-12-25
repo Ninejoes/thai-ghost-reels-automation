@@ -191,16 +191,6 @@
       "tiktok": "tiktok:inbox:v_inbox_file~v2.7721379084936169492"
     },
     {
-      "title": "ผีอำกลางดึก คืออะไร? ทำไมคนโบราณห้ามนอนหงายทับมือซ้ายและวิธีแก้อาถรรพ์!",
-      "legend_key": "ผีอำ",
-      "category": "ความเชื่อโบราณ",
-      "source": "photo_post_fallback",
-      "published_at": "2026-12-21T13:02:32+07:00",
-      "facebook": "https://www.facebook.com/1341847902335030_122133456819459713",
-      "youtube": "skip_photo_post",
-      "tiktok": "skip_photo_post"
-    },
-    {
       "title": "ทำไมโบราณห้ามหวีผมหน้ากระจกตอนกลางคืน? ความเชื่อเรื่องขวัญและเงาสะท้อน",
       "legend_key": "หวีผม",
       "category": "ความเชื่อโบราณ",
@@ -279,6 +269,16 @@
       "facebook": "https://www.facebook.com/1341847902335030_122134211841459713",
       "youtube": "skip_photo_post",
       "tiktok": "skip_photo_post"
+    },
+    {
+      "title": "ผีอำกลางดึก คืออะไร? ทำไมคนโบราณห้ามนอนหงายทับมือซ้ายและวิธีแก้อาถรรพ์!",
+      "legend_key": "ผีอำ",
+      "category": "ความเชื่อโบราณ",
+      "source": "curated_cycle_fallback",
+      "published_at": "2026-12-25T20:34:00+07:00",
+      "facebook": "https://www.facebook.com/122134270371459713",
+      "youtube": "https://www.youtube.com/shorts/nhqS7AxGFh4",
+      "tiktok": "tiktok:inbox:v_inbox_file~v2.7723234159737423892"
     }
   ]
 }
