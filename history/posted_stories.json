@@ -201,16 +201,6 @@
       "tiktok": "tiktok:inbox:v_inbox_file~v2.7721749514289416244"
     },
     {
-      "title": "อาคมหมอผี & โหงพราย คืออะไร? เปิดความเชื่อเรื่องเล่นของที่ไม่มีวันถอยหลังได้",
-      "legend_key": "หมอผี",
-      "category": "ความเชื่อโบราณ",
-      "source": "photo_post_fallback",
-      "published_at": "2026-12-22T13:01:55+07:00",
-      "facebook": "https://www.facebook.com/1341847902335030_122133635325459713",
-      "youtube": "skip_photo_post",
-      "tiktok": "skip_photo_post"
-    },
-    {
       "title": "ตำนานเสือสมิงเขาขวาง! ทำไมเสียงคนรู้จักเรียกชื่อกลางป่าห้ามขานรับเด็ดขาด",
       "legend_key": "เสือสมิง",
       "category": "ตำนานผีป่า",
@@ -289,6 +279,16 @@
       "facebook": "https://www.facebook.com/1341847902335030_122134376793459713",
       "youtube": "skip_photo_post",
       "tiktok": "skip_photo_post"
+    },
+    {
+      "title": "อาคมหมอผี & โหงพราย คืออะไร? เปิดความเชื่อเรื่องเล่นของที่ไม่มีวันถอยหลังได้",
+      "legend_key": "หมอผี",
+      "category": "ความเชื่อโบราณ",
+      "source": "curated_cycle_fallback",
+      "published_at": "2026-12-26T20:34:39+07:00",
+      "facebook": "https://www.facebook.com/122134444599459713",
+      "youtube": "https://www.youtube.com/shorts/AANOB8BE7Js",
+      "tiktok": "tiktok:inbox:v_inbox_file~v2.7723605161201158152"
     }
   ]
 }
