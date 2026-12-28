@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import logging
 import os
 from io import BytesIO
@@ -22,6 +23,50 @@ STYLE_PREFIX = (
     "traditional Thai wooden teak stilt houses (ruen thai), earthen clay water jars, tropical banana trees, and northern Thai temple roofs, "
     "vertical 9:16 portrait composition, clean borderless illustration without text, letters, or speech bubbles. Scene: "
 )
+
+# 4 rotating cinematic horror color moods so consecutive clips never look identical
+HORROR_STYLE_PALETTES: list[tuple[str, str]] = [
+    (
+        "moonlit_indigo",
+        "Authentic Thai traditional 2D dark folklore illustration, deep midnight-indigo moonlight, cold silver rim lighting, drifting ground mist, "
+        "hand-drawn crisp ink outlines, painterly shadows, genuine rural Thai characters and traditional teak wooden stilt houses (ruen thai), "
+        "vertical 9:16 portrait composition, clean borderless illustration without text, letters, or speech bubbles. ",
+    ),
+    (
+        "lantern_crimson",
+        "Authentic Thai traditional 2D horror storybook illustration, dramatic blood-orange oil lantern chiaroscuro, deep charcoal shadows, swirling incense smoke, "
+        "hand-drawn dark ink outlines, atmospheric painterly brushwork, rural Thai village settings, temple eaves, and earthen jars, "
+        "vertical 9:16 portrait composition, clean borderless illustration without text, letters, or speech bubbles. ",
+    ),
+    (
+        "jade_swamp_mist",
+        "Authentic Thai traditional 2D mystery folklore illustration, haunted emerald-teal bamboo fog, ghostly pale rim light, wet monsoon reflections on wooden planks, "
+        "hand-drawn ink linework, rich layered depth, authentic Thai village clothing and tropical foliage, "
+        "vertical 9:16 portrait composition, clean borderless illustration without text, letters, or speech bubbles. ",
+    ),
+    (
+        "sepia_woodblock",
+        "Authentic Thai vintage folk ink-and-woodblock 2D illustration, flickering golden candle glow against deep umber shadows, antique paper grain atmosphere, "
+        "expressive dark ink outlines, dramatic Thai folklore silhouettes and spirit-house rooftops, "
+        "vertical 9:16 portrait composition, clean borderless illustration without text, letters, or speech bubbles. ",
+    ),
+]
+
+CAMERA_SHOT_DIRECTIONS: list[str] = [
+    "Wide establishing cinematic angle showing eerie atmosphere and depth. ",
+    "Low-angle looming perspective creating dread and towering shadows. ",
+    "Dramatic over-the-shoulder viewpoint lit by a dim oil lantern. ",
+    "Tense medium close-up highlighting fearful eyes and shadow play. ",
+    "Silhouette composition framed through a traditional wooden doorway or banana leaves. ",
+    "Deep perspective corridor view with drifting mist and negative space. ",
+    "High-angle eerie village view looking down toward flickering warm light. ",
+    "Stark chiaroscuro climax framing with glowing focal point in darkness. ",
+]
+
+
+def _pick_style_for_story(seed_text: str) -> tuple[str, str]:
+    digest = hashlib.sha256((seed_text or "ghost").encode("utf-8")).digest()
+    return HORROR_STYLE_PALETTES[digest[0] % len(HORROR_STYLE_PALETTES)]
 
 
 def is_cloudflare_ai_configured() -> bool:
@@ -57,7 +102,7 @@ def _call_flux_schnell(full_prompt: str, account_id: str, api_token: str, timeou
     r = requests.post(
         url,
         headers={"Authorization": f"Bearer {api_token}"},
-        json={"prompt": full_prompt, "steps": 6},
+        json={"prompt": full_prompt, "steps": 8},
         timeout=timeout,
     )
     if not r.ok:
@@ -72,9 +117,12 @@ def generate_beat_illustration(
     api_token: str,
     timeout: int = 90,
     prefer_flux: bool = False,
+    style_prefix: str | None = None,
+    camera_hint: str = "",
 ) -> Path:
     """Generates a 9:16 2D Thai folklore scene via Cloudflare Workers AI (Lucid or FLUX)."""
-    full_prompt = f"{STYLE_PREFIX}{prompt.strip()}"
+    chosen_prefix = style_prefix or STYLE_PREFIX
+    full_prompt = f"{chosen_prefix}{camera_hint}Scene: {prompt.strip()}"
 
     if not prefer_flux:
         try:
@@ -126,9 +174,11 @@ def generate_story_beat_images(
         return None
 
     mode = os.environ.get("CF_IMAGE_MODEL", "hybrid").strip().lower()
-    # Default 1 Lucid cover/hook (~1,550 Neurons) + FLUX beats (~80 each) ≈ 2,110/Reel + 1,550 Photo = ~3,660/day (safe <10k)
-    max_lucid_env = os.environ.get("MAX_LUCID_IMAGES", "1").strip()
-    max_lucid = int(max_lucid_env) if max_lucid_env.isdigit() else 1
+    # 2 Lucid hero beats (opening hook + climax ~3,100 Neurons) + FLUX beats (~100 each) ≈ 3,700/Reel (safe <10k/day)
+    max_lucid_env = os.environ.get("MAX_LUCID_IMAGES", "2").strip()
+    max_lucid = int(max_lucid_env) if max_lucid_env.isdigit() else 2
+    style_name, style_prefix = _pick_style_for_story(story.title)
+    logger.info("Using rotating horror art style [%s] for: %s", style_name, story.title[:48])
     if mode == "flux":
         lucid_indices: set[int] = set()
     elif mode == "lucid":
@@ -150,6 +200,7 @@ def generate_story_beat_images(
     quota_exhausted = False
     for idx, beat in enumerate(story.beats):
         scene_desc = (beat.visual_prompt or f"{beat.headline}, {beat.visual_cue}, {story.category}").strip()
+        cam_hint = CAMERA_SHOT_DIRECTIONS[idx % len(CAMERA_SHOT_DIRECTIONS)]
         out_p = gen_dir / f"beat_{idx:02d}_{beat.beat_id}.jpg"
         prefer_flux = idx not in lucid_indices
         if quota_exhausted:
@@ -160,7 +211,17 @@ def generate_story_beat_images(
         try:
             model_tag = "flux-1-schnell" if prefer_flux else "lucid-origin"
             logger.info("Generating Thai cartoon beat %d/%d (%s via %s)...", idx + 1, len(story.beats), beat.beat_id, model_tag)
-            paths.append(generate_beat_illustration(scene_desc, out_p, acc, tok, prefer_flux=prefer_flux))
+            paths.append(
+                generate_beat_illustration(
+                    scene_desc,
+                    out_p,
+                    acc,
+                    tok,
+                    prefer_flux=prefer_flux,
+                    style_prefix=style_prefix,
+                    camera_hint=cam_hint,
+                )
+            )
             ai_ok_count += 1
         except Exception as exc:
             err_low = str(exc).lower()

@@ -69,39 +69,80 @@ def render_ghost_video(
         check=True,
     )
 
-    # Render clean still-illustrated segments with gentle micro-zoom and smooth crossfades
+    # Multi-shot cinematic horror rendering:
+    # - Splits any narration beat >= 7.5s into 2-3 visual cuts (alternating angle/close-up or fresh scene!)
+    # - Applies smooth slow Ken Burns drift + subtle film grain + candlelight vignette + lower-third headline
     fade_sec = 0.45
     clip_paths: list[Path] = []
     clip_durations: list[float] = []
+    crop_cycle = ("full", "closeup_center", "pan_right", "closeup_upper", "pan_left")
+    all_scene_pool = resolve_cohesive_still_scenes(story, scenes_dir)
+
+    shot_counter = 0
+    total_beats = max(1, len(scene_paths))
     for idx, (scene_img, dur) in enumerate(zip(scene_paths, voice_durs)):
-        frame_png = work_dir / f"still_{idx:02d}.png"
-        compose_still_scene_frame(
-            scene_img,
-            frame_png,
-            fonts_dir=fonts_dir,
-            watermark_text="เงาร้อยเรื่อง",
-            cover_title=story.title if idx == 0 else None,
-            cover_category=story.category if idx == 0 else None,
-        )
-        seg_dur = dur + (fade_sec if idx < len(scene_paths) - 1 else 0.4)
-        seg_mp4 = work_dir / f"seg_{idx:02d}.mp4"
-        # Steady, razor-sharp 1080x1920 @ 30fps still painting (zero zoompan pixel jitter)
-        vf = "scale=1080:1920:flags=lanczos,format=yuv420p"
-        subprocess.run(
-            [
-                "ffmpeg", "-y", "-v", "error",
-                "-loop", "1", "-framerate", "30", "-i", str(frame_png),
-                "-t", f"{seg_dur:.3f}",
-                "-vf", vf,
-                "-r", "30",
-                "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
-                "-pix_fmt", "yuv420p",
-                str(seg_mp4),
-            ],
-            check=True,
-        )
-        clip_paths.append(seg_mp4)
-        clip_durations.append(seg_dur)
+        beat = story.beats[idx] if idx < len(story.beats) else None
+        headline_txt = (beat.headline if beat else "") or ""
+        n_shots = 3 if dur >= 15.0 else (2 if dur >= 7.5 else 1)
+        sub_dur = dur / float(n_shots)
+        for s_idx in range(n_shots):
+            # First sub-shot shows the beat's primary painting; subsequent mid-narration cuts switch angle/alternate scene!
+            if s_idx == 0:
+                shot_img = scene_img
+                crop_mode = "full"
+            elif ai_scenes is None and len(all_scene_pool) > 1:
+                # Stock fallback mode: swap to a completely different painting mid-narration!
+                shot_img = all_scene_pool[(idx + s_idx * 3) % len(all_scene_pool)]
+                crop_mode = crop_cycle[(idx + s_idx) % len(crop_cycle)]
+            else:
+                # AI mode: cut to dramatic close-up / opposite pan framing while narrating!
+                shot_img = scene_img
+                crop_mode = crop_cycle[(idx + s_idx) % len(crop_cycle)]
+
+            is_last_shot = (idx == len(scene_paths) - 1) and (s_idx == n_shots - 1)
+            seg_dur = sub_dur + (fade_sec if not is_last_shot else 0.4)
+            frame_png = work_dir / f"shot_{shot_counter:02d}.png"
+            prog = (idx + (s_idx + 1) / float(n_shots)) / float(total_beats)
+            compose_still_scene_frame(
+                shot_img,
+                frame_png,
+                fonts_dir=fonts_dir,
+                watermark_text="เงาร้อยเรื่อง",
+                cover_title=story.title if (idx == 0 and s_idx == 0) else None,
+                cover_category=story.category if (idx == 0 and s_idx == 0) else None,
+                beat_headline=headline_txt if not (idx == 0 and s_idx == 0) else None,
+                progress_frac=prog,
+                crop_mode=crop_mode,
+            )
+            seg_mp4 = work_dir / f"seg_{shot_counter:02d}.mp4"
+            # Smooth zero-jitter Ken Burns drift (overscale -> linear animated crop!) + subtle horror film texture
+            pan_dir = 1 if (shot_counter % 2 == 0) else -1
+            if pan_dir > 0:
+                crop_expr = f"x='(iw-1080)*t/{max(1.0, seg_dur):.3f}':y='(ih-1920)*0.35'"
+            else:
+                crop_expr = f"x='(iw-1080)*(1-t/{max(1.0, seg_dur):.3f})':y='(ih-1920)*0.60'"
+            vf = (
+                f"scale=1160:2062:flags=lanczos,"
+                f"crop=1080:1920:{crop_expr},"
+                f"noise=alls=4:allf=t,"
+                f"format=yuv420p"
+            )
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-v", "error",
+                    "-loop", "1", "-framerate", "30", "-i", str(frame_png),
+                    "-t", f"{seg_dur:.3f}",
+                    "-vf", vf,
+                    "-r", "30",
+                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
+                    "-pix_fmt", "yuv420p",
+                    str(seg_mp4),
+                ],
+                check=True,
+            )
+            clip_paths.append(seg_mp4)
+            clip_durations.append(seg_dur)
+            shot_counter += 1
 
     output_mp4.parent.mkdir(parents=True, exist_ok=True)
     if len(clip_paths) == 1:
