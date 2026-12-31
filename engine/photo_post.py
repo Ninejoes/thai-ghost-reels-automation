@@ -48,7 +48,7 @@ def _wrap_thai_by_width(text: str, font: ImageFont.FreeTypeFont, max_width: int,
 def build_ghost_photo_story_caption(story: GhostStory) -> str:
     """Builds a readable SEO-optimized Thai horror short story caption for Facebook Photo Posts."""
     tags = story.hashtags or infer_ghost_seo_hashtags(story.title, story.category)
-    tag_str = " ".join(tags[:8])
+    tag_str = " ".join(tags[:2])
     if "#เงาร้อยเรื่อง" not in tag_str:
         tag_str = f"#เงาร้อยเรื่อง {tag_str}".strip()
 
@@ -68,15 +68,12 @@ def build_ghost_photo_story_caption(story: GhostStory) -> str:
     clues_lines = "\n".join(f"• {c}" for c in clues_raw[:3] if str(c).strip())
     clues_block = f"\n\n📌 ปมความเชื่อที่ต้องรู้:\n{clues_lines}" if clues_lines else ""
 
-    return (
-        f"🕯️【{story.title.strip()}】\n"
-        f"📖 {story.summary.strip()}\n\n"
-        f"{story_body}"
-        f"{clues_block}\n\n"
-        f"💬 อ่านจบแล้วขนลุกไหมครับ? ใครเคยได้ยินหรือเคยเจอเหตุการณ์คล้ายแบบนี้ คอมเมนต์เล่าสู่กันฟังด้านล่างได้เลย\n"
-        f"🔔 กดติดตามเพจ เงาร้อยเรื่อง ไว้ฟังและอ่านตำนานผีไทยใหม่ๆ ทุกวัน (โพสต์ 13:00 น. / คลิปยาว 20:30 น.)\n\n"
-        f"{tag_str}"
-    ).strip()
+    opening = story.title.strip()
+    context = story.summary.strip()
+    if len(opening) % 2 and context:
+        opening, context = context, opening
+    parts = [opening, context, story_body, clues_block.strip(), tag_str]
+    return "\n\n".join(dict.fromkeys(s for s in parts if s))
 
 
 def render_ghost_photo_card(
