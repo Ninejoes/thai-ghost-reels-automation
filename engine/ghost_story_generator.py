@@ -88,18 +88,11 @@ def build_ghost_caption(
     bullet_clues: list[str],
     hashtags: list[str] | None = None,
 ) -> str:
-    tags = hashtags or infer_ghost_seo_hashtags(title, "")
-    clues = "\n".join(f"• {c}" for c in bullet_clues[:3])
-    return (
-        f"🕯️【{title.strip()}】\n"
-        f"{hook_line.strip()}\n\n"
-        f"{summary.strip()}\n\n"
-        f"📜 สรุปความเชื่อและที่มา:\n"
-        f"{clues}\n\n"
-        f"💬 บ้านใครเคยได้ยินเรื่องเล่าหรือข้อห้ามแบบนี้บ้าง? คอมเมนต์เล่าสู่กันฟังได้ครับ\n"
-        f"🔔 กดติดตามไว้ ฟังตำนานผีไทยและความเชื่อโบราณตอนต่อไป!\n\n"
-        f"{' '.join(tags[:8])}"
-    )
+    lead = [title.strip(), hook_line.strip(), summary.strip()]
+    if get_bangkok_now().day % 2:
+        lead[0], lead[1] = lead[1], lead[0]
+    details = [c.strip() for c in bullet_clues if c.strip() and c.strip() not in summary]
+    return "\n\n".join(dict.fromkeys(p for p in [*lead, *details[:2], " ".join(tags[:3])] if p))
 
 
 CURATED_VISUAL_PROMPTS: dict[tuple[str, str], str] = {
@@ -1141,8 +1134,10 @@ def _parse_ai_story_json(raw_text: str, topic_prompt: str) -> GhostStory | None:
 
 
 def _story_system_prompt() -> str:
+    lens = ("เล่าผ่านวัตถุที่ปรากฏซ้ำแล้วเปลี่ยนความหมาย", "เล่าจากมุมคนได้ยินเสียงแต่ไม่เห็นต้นเหตุ", "เริ่มจากข้อห้ามของหมู่บ้านแล้วย้อนหาสาเหตุ")[get_bangkok_now().toordinal() % 3]
     return (
-        "คุณคือนักเล่าตำนานผีไทย ความเชื่อโบราณ และที่มาข้อห้ามพื้นบ้าน สไตล์ช่องเล่าเรื่องหลอน (เช่น DODI ดูดิ / The Ghost) "
+        f"เล่าตำนานพื้นบ้านไทยโดยระบุว่าเป็นเรื่องเล่าตามความเชื่อ ไม่อ้างว่าเป็นเหตุจริง วิธีเล่าตอนนี้ {lens} "
+        "ตั้งชื่อจากสถานที่กับเบาะแสเฉพาะเรื่อง สลับภาพกว้างกับภาพใกล้วัตถุ เว้นจังหวะก่อนเฉลย จบด้วยที่มาของความเชื่อ ไม่ขอไลก์หรือแชร์ "
         "สร้างบทเล่าเรื่องความยาวประมาณ 2.2 - 2.7 นาที แบ่งเป็น 8 ฉากต่อเนื่อง: "
         "(hook, origin, story_setup, escalation, ritual_prep, climax, meaning, outro) "
         "ตั้งชื่อตัวละครชาวบ้านไทยที่มีชื่อจริง (เช่น คำแก้ว, ลุงมั่น, พ่อหนาน, อ้ายสม) และเล่าให้ต่อเนื่องชวนขนลุกเป็นเรื่องเดียวกัน "
