@@ -39,11 +39,12 @@ jobs:
           bkk_now = now + datetime.timedelta(hours=7)
           print(f"[Ghost Scheduler] Bangkok now: {bkk_now.strftime('%Y-%m-%d %H:%M:%S')} ICT", flush=True)
 
-          # Anti-spam staggered Bangkok ICT slots: 14:26 (folklore midday) and 22:09 (peak horror night) (+ daily jitter ±4m)
+          # SEO-timed anti-spam Bangkok ICT slots: 15:24 (afternoon folklore) and 21:38 (peak horror night) (+ daily jitter ±4m)
+          # Optimal for continuous EP.1/3 -> EP.3/3 horror storytelling!
           import hashlib
           slot_specs_utc = [
-              (7, 26, "reel"),   # 14:26 ICT
-              (15, 9, "reel"),   # 22:09 ICT
+              (8, 24, "reel"),   # 15:24 ICT — afternoon urban legend curiosity
+              (14, 38, "reel"),  # 21:38 ICT — peak bedtime horror prime time (21:30-23:00 wave)
           ]
           candidates = []
           for day_offset in (0, 1):

@@ -75,7 +75,7 @@ def infer_ghost_seo_hashtags(title: str, category: str) -> list[str]:
                     tags.append(tag)
         if len(tags) >= 6:
             break
-    for base in ("#เรื่องผี", "#เล่าเรื่องผี", "#เรื่องลี้ลับ", "#Shorts"):
+    for base in ("#เรื่องผี", "#เล่าเรื่องผี", "#เรื่องหลอน", "#ตำนานเมืองไทย", "#เรื่องลี้ลับ", "#Shorts"):
         if base not in tags and len(tags) < 8:
             tags.append(base)
     return tags
