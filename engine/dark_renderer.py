@@ -61,23 +61,69 @@ def _editorial_lines(canvas, text, font_path, x, y, width, height, size, color, 
         box = font.getbbox(line)
         draw.text((left, top + (step - box[3] - box[1]) / 2), line, font=font, fill=color)
 
+_NOIR_GRADES = (
+    # (name, tint_rgb, scrim_rgb, accent, text_color, top_title_pos)
+    ("teal_moonlight", (12, 34, 42), (6, 12, 16), "#e84a3c", "#fff5e4", True),
+    ("amber_lantern", (42, 24, 12), (14, 9, 6), "#ff9f43", "#fff4dd", True),
+    ("sepia_portrait", (46, 34, 22), (15, 11, 8), "#e07a5f", "#fff6e5", False),
+    ("blood_moon", (44, 12, 16), (14, 6, 8), "#ff5252", "#ffece8", True),
+    ("cold_corridor", (16, 26, 38), (7, 10, 16), "#ff6b57", "#f2f7ff", False),
+    ("indigo_rain", (20, 18, 42), (8, 7, 18), "#f4a261", "#fff4e6", True),
+)
+
+
 def _noir_frame(source, dest, fonts_dir, title, idx, count, style):
-    from PIL import Image, ImageDraw, ImageOps
+    from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
+    import hashlib
     font = fonts_dir / 'Kanit-Bold.ttf'
+    digest = int(hashlib.sha256(f"{title}|{idx}|{style}".encode("utf-8")).hexdigest()[:8], 16)
+    grade_idx = (digest + style) % len(_NOIR_GRADES)
+    _, tint_rgb, scrim_rgb, red, text_col, top_headline = _NOIR_GRADES[grade_idx]
+
     with Image.open(source) as image:
-        frame = ImageOps.fit(image.convert('RGB'), (1080,1920), centering=(.38+.12*style,.45))
-    mask = Image.new('L',(1,1920))
-    mask.putdata([int(max(0, 175-y*.42, min(242,(y-700)*.43))) for y in range(1920)])
-    frame.paste((6,9,14),(0,0,1080,1920),mask.resize(frame.size))
-    red = ['#ff6650','#ffbc76','#e25351'][style]
+        raw = image.convert('RGB')
+        # Subtle mood color grading + cinematic contrast (matching Image 1)
+        raw = ImageEnhance.Color(raw).enhance(0.76)
+        raw = ImageEnhance.Contrast(raw).enhance(1.16)
+        cx_crop = 0.34 + 0.14 * ((idx + style) % 3)
+        cy_crop = 0.40 + 0.08 * (idx % 2)
+        frame = ImageOps.fit(raw, (1080, 1920), centering=(cx_crop, cy_crop))
+
+    # Gentle atmospheric tint overlay
+    tint_layer = Image.new('RGB', frame.size, tint_rgb)
+    frame = Image.blend(frame, tint_layer, 0.22)
+
+    # Dual cinematic top/bottom dark vignette scrim (keeps center haunting scene luminous)
+    mask = Image.new('L', (1, 1920))
+    if top_headline:
+        mask.putdata([int(max(0, 215 - y * 0.28, min(200, (y - 1180) * 0.30))) for y in range(1920)])
+    else:
+        mask.putdata([int(max(0, 185 - y * 0.38, min(240, (y - 820) * 0.38))) for y in range(1920)])
+    frame.paste(scrim_rgb, (0, 0, 1080, 1920), mask.resize(frame.size))
+
     d = ImageDraw.Draw(frame)
-    d.rectangle((108,194,121,248),fill=red)
-    _editorial_lines(frame,'เงาร้อยเรื่อง',font,145,175,680,90,40,'#fff4df')
-    d.line((108,1076,275,1076),fill=red,width=8)
-    _editorial_lines(frame,title,font,105,1100,772,362,92 if idx==0 else 66,'#fff6e5',style==1)
-    for k in range(count):
-        x = 106 + int(k*760/count)
-        d.rectangle((x,1500,x+max(1,int(760/count)-9),1505),fill=red if k<=idx else '#514f4a')
+    # Sleek top-left brand mark "เงาร้อยเรื่อง." with crimson brush underline matching Image 1
+    f_brand = ImageFont.truetype(str(font), 42)
+    bw = int(f_brand.getlength("เงาร้อยเรื่อง"))
+    d.text((78, 62), "เงาร้อยเรื่อง", font=f_brand, fill="#fff6e6")
+    d.ellipse((78 + bw + 2, 98, 78 + bw + 12, 108), fill=red)
+    d.arc((74, 102, 78 + bw + 14, 124), start=185, end=355, fill=red, width=5)
+
+    # Floating cinematic headline (no bulky card!) alternating top vs lower editorial placement
+    if top_headline:
+        # Soft drop shadow for readability over eerie lighting
+        _editorial_lines(frame, title, font, 76, 178, 860, 280, 88 if idx == 0 else 72, '#050608', idx % 2 == 1)
+        _editorial_lines(frame, title, font, 72, 174, 860, 280, 88 if idx == 0 else 72, text_col, idx % 2 == 1)
+    else:
+        d.line((88, 1044, 248, 1044), fill=red, width=7)
+        _editorial_lines(frame, title, font, 84, 1072, 820, 350, 84 if idx == 0 else 68, '#050608', style == 1)
+        _editorial_lines(frame, title, font, 80, 1068, 820, 350, 84 if idx == 0 else 68, text_col, style == 1)
+
+    # Subtle bottom chapter progress pips
+    total_p = max(1, count)
+    for k in range(total_p):
+        x = 96 + int(k * 788 / total_p)
+        d.rectangle((x, 1546, x + max(4, int(788 / total_p) - 10), 1552), fill=red if k <= idx else '#4e4b48')
     frame.save(dest)
 
 def render_ghost_video(
