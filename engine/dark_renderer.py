@@ -109,15 +109,13 @@ def _noir_frame(source, dest, fonts_dir, title, idx, count, style):
     d.ellipse((78 + bw + 2, 98, 78 + bw + 12, 108), fill=red)
     d.arc((74, 102, 78 + bw + 14, 124), start=185, end=355, fill=red, width=5)
 
-    # Floating cinematic headline (no bulky card!) alternating top vs lower editorial placement
+    # Floating cinematic headline (no bulky card, clean upper placement matching reference — NO stray mid-frame bar!)
     if top_headline:
-        # Soft drop shadow for readability over eerie lighting
-        _editorial_lines(frame, title, font, 76, 178, 860, 280, 88 if idx == 0 else 72, '#050608', idx % 2 == 1)
-        _editorial_lines(frame, title, font, 72, 174, 860, 280, 88 if idx == 0 else 72, text_col, idx % 2 == 1)
+        _editorial_lines(frame, title, font, 76, 178, 928, 290, 94 if idx == 0 else 80, '#050608', idx % 2 == 1)
+        _editorial_lines(frame, title, font, 72, 174, 928, 290, 94 if idx == 0 else 80, text_col, idx % 2 == 1)
     else:
-        d.line((88, 1044, 248, 1044), fill=red, width=7)
-        _editorial_lines(frame, title, font, 84, 1072, 820, 350, 84 if idx == 0 else 68, '#050608', style == 1)
-        _editorial_lines(frame, title, font, 80, 1068, 820, 350, 84 if idx == 0 else 68, text_col, style == 1)
+        _editorial_lines(frame, title, font, 80, 1054, 920, 340, 88 if idx == 0 else 74, '#050608', True)
+        _editorial_lines(frame, title, font, 76, 1050, 920, 340, 88 if idx == 0 else 74, text_col, True)
 
     # Subtle bottom chapter progress pips
     total_p = max(1, count)
