@@ -88,6 +88,7 @@ def build_ghost_caption(
     bullet_clues: list[str],
     hashtags: list[str] | None = None,
 ) -> str:
+    tags = [t.strip() for t in (hashtags or ["#เรื่องผี", "#เล่าเรื่องผี", "#เรื่องลี้ลับ"]) if t and t.strip()]
     lead = [title.strip(), hook_line.strip(), summary.strip()]
     if get_bangkok_now().day % 2:
         lead[0], lead[1] = lead[1], lead[0]
@@ -1208,7 +1209,8 @@ def _generate_gemini_ghost_story(topic_prompt: str, api_key: str) -> GhostStory 
     """Optionally asks Gemini (or free Cloudflare LLM) to draft an 8-scene Thai folklore story."""
     if api_key:
         system = _story_system_prompt()
-        for model_name in GEMINI_MODELS:
+        for idx, model_name in enumerate(GEMINI_MODELS):
+            read_timeout = 20 if idx == 0 else 28
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
                 resp = requests.post(
@@ -1217,7 +1219,7 @@ def _generate_gemini_ghost_story(topic_prompt: str, api_key: str) -> GhostStory 
                         "contents": [{"parts": [{"text": f"{system}\n\nหัวข้อและแนว SEO: {topic_prompt}"}]}],
                         "generationConfig": {"responseMimeType": "application/json", "temperature": 0.85},
                     },
-                    timeout=35,
+                    timeout=read_timeout,
                 )
                 if resp.ok:
                     raw_text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
