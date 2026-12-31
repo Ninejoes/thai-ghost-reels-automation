@@ -72,7 +72,11 @@ def render_ghost_video(
     # Multi-shot cinematic horror rendering:
     # - Splits any narration beat >= 7.5s into 2-3 visual cuts (alternating angle/close-up or fresh scene!)
     # - Applies smooth slow Ken Burns drift + subtle film grain + candlelight vignette + lower-third headline
-    fade_sec = 0.45
+    if not voice_durs or len(scene_paths) != len(voice_durs) or any(d <= 0 for d in voice_durs):
+        raise ValueError("Expected one nonempty narration track per ghost scene")
+    # Keep the opening clear, then vary shot length by story and dramatic beat.
+    style = sum(map(ord, story.title)) % 3
+    fade_sec = (0.35, 0.45, 0.55)[style]
     clip_paths: list[Path] = []
     clip_durations: list[float] = []
     crop_cycle = ("full", "closeup_center", "pan_right", "closeup_upper", "pan_left")
@@ -83,21 +87,26 @@ def render_ghost_video(
     for idx, (scene_img, dur) in enumerate(zip(scene_paths, voice_durs)):
         beat = story.beats[idx] if idx < len(story.beats) else None
         headline_txt = (beat.headline if beat else "") or ""
-        n_shots = 3 if dur >= 15.0 else (2 if dur >= 7.5 else 1)
+        pace = (5.5, 6.5, 7.5)[style]
+        if beat and getattr(beat, "beat_id", "") in ("hook", "climax", "escalation"):
+            pace = 4.5
+        elif idx == total_beats - 1:
+            pace = 8.0
+        n_shots = min(3, max(1, int(dur / pace + 0.5)))
         sub_dur = dur / float(n_shots)
         for s_idx in range(n_shots):
             # First sub-shot shows the beat's primary painting; subsequent mid-narration cuts switch angle/alternate scene!
             if s_idx == 0:
                 shot_img = scene_img
-                crop_mode = "full"
+                crop_mode = "full" if idx == 0 or idx == total_beats - 1 else ("full", "pan_left", "pan_right")[(style + idx) % 3]
             elif ai_scenes is None and len(all_scene_pool) > 1:
                 # Stock fallback mode: swap to a completely different painting mid-narration!
                 shot_img = all_scene_pool[(idx + s_idx * 3) % len(all_scene_pool)]
-                crop_mode = crop_cycle[(idx + s_idx) % len(crop_cycle)]
+                crop_mode = crop_cycle[1 + (idx + s_idx + style) % (len(crop_cycle) - 1)]
             else:
                 # AI mode: cut to dramatic close-up / opposite pan framing while narrating!
                 shot_img = scene_img
-                crop_mode = crop_cycle[(idx + s_idx) % len(crop_cycle)]
+                crop_mode = crop_cycle[1 + (idx + s_idx + style) % (len(crop_cycle) - 1)]
 
             is_last_shot = (idx == len(scene_paths) - 1) and (s_idx == n_shots - 1)
             seg_dur = sub_dur + (fade_sec if not is_last_shot else 0.4)
@@ -116,7 +125,7 @@ def render_ghost_video(
             )
             seg_mp4 = work_dir / f"seg_{shot_counter:02d}.mp4"
             # Smooth zero-jitter Ken Burns drift (overscale -> linear animated crop!) + subtle horror film texture
-            pan_dir = 1 if (shot_counter % 2 == 0) else -1
+            pan_dir = 1 if ((shot_counter + style) % 2 == 0) else -1
             if pan_dir > 0:
                 crop_expr = f"x='(iw-1080)*t/{max(1.0, seg_dur):.3f}':y='(ih-1920)*0.35'"
             else:
