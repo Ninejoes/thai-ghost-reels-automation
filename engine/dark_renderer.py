@@ -24,6 +24,62 @@ def _probe_duration(path: Path) -> float:
     return float(out)
 
 
+
+
+def _editorial_lines(canvas, text, font_path, x, y, width, height, size, color, center=False):
+    from PIL import ImageDraw, ImageFont
+    import unicodedata
+    draw = ImageDraw.Draw(canvas)
+    text = ' '.join((text or '').split())
+    for px in range(size, 23, -2):
+        font = ImageFont.truetype(str(font_path), px)
+        # Prefer complete phrases before splitting an unspaced Thai line.
+        if px > (40 if size >= 60 else 34) and any(font.getlength(word) > width - 10 for word in text.split()):
+            continue
+        lines, part = [], ''
+        for char in text:
+            if font.getlength(part + char) > width - 10 and not unicodedata.category(char).startswith('M'):
+                cut = part.rfind(' ')
+                if cut < len(part) * .55:
+                    cut = len(part)
+                lines.append(part[:cut].strip())
+                part = part[cut:].strip()
+            part += char
+        lines.append(part.strip())
+        step = int(px * 1.48)
+        if len(lines) > 1 and len(lines[-1]) < 5 and px > 36:
+            continue
+        if step * len(lines) <= height:
+            break
+    cap = max(1, height // step)
+    if len(lines) > cap:
+        lines = lines[:cap]
+        lines[-1] = lines[-1][:-3] + '…'
+    for j, line in enumerate(lines):
+        left = x + (width - font.getlength(line)) / 2 if center else x
+        top = y + (height - step * len(lines)) / 2 + j * step
+        box = font.getbbox(line)
+        draw.text((left, top + (step - box[3] - box[1]) / 2), line, font=font, fill=color)
+
+def _noir_frame(source, dest, fonts_dir, title, idx, count, style):
+    from PIL import Image, ImageDraw, ImageOps
+    font = fonts_dir / 'Kanit-Bold.ttf'
+    with Image.open(source) as image:
+        frame = ImageOps.fit(image.convert('RGB'), (1080,1920), centering=(.38+.12*style,.45))
+    mask = Image.new('L',(1,1920))
+    mask.putdata([int(max(0, 175-y*.42, min(242,(y-700)*.43))) for y in range(1920)])
+    frame.paste((6,9,14),(0,0,1080,1920),mask.resize(frame.size))
+    red = ['#ff6650','#ffbc76','#e25351'][style]
+    d = ImageDraw.Draw(frame)
+    d.rectangle((108,194,121,248),fill=red)
+    _editorial_lines(frame,'เงาร้อยเรื่อง',font,145,175,680,90,40,'#fff4df')
+    d.line((108,1076,275,1076),fill=red,width=8)
+    _editorial_lines(frame,title,font,105,1100,772,362,92 if idx==0 else 66,'#fff6e5',style==1)
+    for k in range(count):
+        x = 106 + int(k*760/count)
+        d.rectangle((x,1500,x+max(1,int(760/count)-9),1505),fill=red if k<=idx else '#514f4a')
+    frame.save(dest)
+
 def render_ghost_video(
     story: GhostStory,
     beat_audios: list[Path],
@@ -112,17 +168,7 @@ def render_ghost_video(
             seg_dur = sub_dur + (fade_sec if not is_last_shot else 0.4)
             frame_png = work_dir / f"shot_{shot_counter:02d}.png"
             prog = (idx + (s_idx + 1) / float(n_shots)) / float(total_beats)
-            compose_still_scene_frame(
-                shot_img,
-                frame_png,
-                fonts_dir=fonts_dir,
-                watermark_text="เงาร้อยเรื่อง",
-                cover_title=story.title if (idx == 0 and s_idx == 0) else None,
-                cover_category=story.category if (idx == 0 and s_idx == 0) else None,
-                beat_headline=headline_txt if not (idx == 0 and s_idx == 0) else None,
-                progress_frac=prog,
-                crop_mode=crop_mode,
-            )
+            _noir_frame(shot_img, frame_png, fonts_dir, story.title if shot_counter == 0 else headline_txt, idx, total_beats, (style+shot_counter)%3)
             seg_mp4 = work_dir / f"seg_{shot_counter:02d}.mp4"
             # Smooth zero-jitter Ken Burns drift (overscale -> linear animated crop!) + subtle horror film texture
             pan_dir = 1 if ((shot_counter + style) % 2 == 0) else -1
