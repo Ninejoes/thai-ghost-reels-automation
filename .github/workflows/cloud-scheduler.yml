@@ -3,9 +3,9 @@ name: Ghost Cloud Auto-Publish Scheduler (24/7 Relay)
 on:
   workflow_dispatch:
   schedule:
-    # Watchdog ticks ~45 min before each Bangkok slot (13:00 Photo Post & 20:30 Nightly Reel ICT)
-    - cron: '15 5 * * *'
-    - cron: '45 12 * * *'
+    # Watchdog ticks ~45 min before each Bangkok slot (12:20 Photo Post & 21:10 Nightly Reel ICT)
+    - cron: '35 4 * * *'
+    - cron: '25 13 * * *'
 
 permissions:
   contents: read
@@ -39,10 +39,10 @@ jobs:
           bkk_now = now + datetime.timedelta(hours=7)
           print(f"[Ghost Scheduler] Bangkok now: {bkk_now.strftime('%Y-%m-%d %H:%M:%S')} ICT", flush=True)
 
-          # Daily Bangkok (UTC+7) ghost slots: 13:00 ICT (photo-post) and 20:30 ICT (reel)
+          # Daily Bangkok (UTC+7) ghost slots: 12:20 ICT (photo-post) and 21:10 ICT (reel)
           slot_specs_utc = [
-              (6, 0, "photo-post"),
-              (13, 30, "reel"),
+              (5, 20, "photo-post"),
+              (14, 10, "reel"),
           ]
           candidates = []
           for day_offset in (0, 1):
