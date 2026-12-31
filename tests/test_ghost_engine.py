@@ -186,6 +186,53 @@ class GhostEngineTests(unittest.TestCase):
             for p in imgs:
                 self.assertTrue(p.exists())
 
+    def test_series_manager_caps_at_three_episodes_and_clears_after_finale(self) -> None:
+        from engine.series_manager import (
+            MAX_SERIES_EPISODES,
+            advance_series_after_publish,
+            load_active_series,
+            pick_next_episode_or_plan,
+        )
+
+        self.assertEqual(MAX_SERIES_EPISODES, 3)
+        full_story = select_ghost_story(topic_prompt="พิธีผ่าจ้าน")
+        self.assertGreaterEqual(len(full_story.beats), 8)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            sp = Path(tmp) / "active_series.json"
+            # EP.1/3
+            ep1, st1 = pick_next_episode_or_plan(lambda: full_story, series_path=sp)
+            self.assertEqual(ep1.metadata["series_ep"], 1)
+            self.assertEqual(ep1.metadata["series_total"], 3)
+            self.assertIn("[EP.1/3]", ep1.title)
+            self.assertEqual(ep1.metadata["series_badge"], "EP.1/3")
+            # Preview (before advance) must NOT mutate state file
+            self.assertIsNone(load_active_series(sp))
+            advance_series_after_publish(st1, 1, series_path=sp)
+
+            # EP.2/3
+            ep2, st2 = pick_next_episode_or_plan(lambda: (_ for _ in ()).throw(AssertionError("should continue!")), series_path=sp)
+            self.assertEqual(ep2.metadata["series_ep"], 2)
+            self.assertIn("[EP.2/3]", ep2.title)
+            advance_series_after_publish(st2, 2, series_path=sp)
+
+            # EP.3/3 (finale)
+            ep3, st3 = pick_next_episode_or_plan(lambda: (_ for _ in ()).throw(AssertionError("should continue!")), series_path=sp)
+            self.assertEqual(ep3.metadata["series_ep"], 3)
+            self.assertIn("[EP.3/3 ตอนจบ]", ep3.title)
+            advance_series_after_publish(st3, 3, series_path=sp)
+
+            # Cleared cleanly after EP.3/3
+            self.assertIsNone(load_active_series(sp))
+
+        # Short (<6 beats) standalone story stays single episode
+        short_story = select_ghost_story(topic_prompt="ผีกระสือ")
+        with tempfile.TemporaryDirectory() as tmp:
+            sp = Path(tmp) / "active_series.json"
+            s_out, s_state = pick_next_episode_or_plan(lambda: short_story, series_path=sp)
+            self.assertIsNone(s_state)
+            self.assertEqual(s_out.title, short_story.title)
+
 
 if __name__ == "__main__":
     unittest.main()

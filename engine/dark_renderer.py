@@ -72,7 +72,7 @@ _NOIR_GRADES = (
 )
 
 
-def _noir_frame(source, dest, fonts_dir, title, idx, count, style):
+def _noir_frame(source, dest, fonts_dir, title, idx, count, style, ep_badge: str = ""):
     from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
     import hashlib
     font = fonts_dir / 'Kanit-Bold.ttf'
@@ -108,6 +108,15 @@ def _noir_frame(source, dest, fonts_dir, title, idx, count, style):
     d.text((78, 62), "เงาร้อยเรื่อง", font=f_brand, fill="#fff6e6")
     d.ellipse((78 + bw + 2, 98, 78 + bw + 12, 108), fill=red)
     d.arc((74, 102, 78 + bw + 14, 124), start=185, end=355, fill=red, width=5)
+
+    # Optional serialized mini-series pill badge (EP.1/3 .. EP.3/3) in top-right corner
+    if ep_badge:
+        f_ep = ImageFont.truetype(str(font), 34)
+        ew = int(f_ep.getlength(ep_badge))
+        bx1 = 1004
+        bx0 = bx1 - ew - 40
+        d.rounded_rectangle((bx0, 62, bx1, 118), radius=24, fill=red, outline="#fff6e6", width=3)
+        d.text((bx0 + 20, 68), ep_badge, font=f_ep, fill="#fff6e6")
 
     # Floating cinematic headline (no bulky card, clean upper placement matching reference — NO stray mid-frame bar!)
     if top_headline:
@@ -212,7 +221,8 @@ def render_ghost_video(
             seg_dur = sub_dur + (fade_sec if not is_last_shot else 0.4)
             frame_png = work_dir / f"shot_{shot_counter:02d}.png"
             prog = (idx + (s_idx + 1) / float(n_shots)) / float(total_beats)
-            _noir_frame(shot_img, frame_png, fonts_dir, story.title if shot_counter == 0 else headline_txt, idx, total_beats, (style+shot_counter)%3)
+            ep_badge = str((story.metadata or {}).get("series_badge", "") or "")
+            _noir_frame(shot_img, frame_png, fonts_dir, story.title if shot_counter == 0 else headline_txt, idx, total_beats, (style+shot_counter)%3, ep_badge=ep_badge)
             seg_mp4 = work_dir / f"seg_{shot_counter:02d}.mp4"
             # Smooth zero-jitter Ken Burns drift (overscale -> linear animated crop!) + subtle horror film texture
             pan_dir = 1 if ((shot_counter + style) % 2 == 0) else -1

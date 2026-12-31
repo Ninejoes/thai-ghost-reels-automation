@@ -102,9 +102,18 @@ def run_ghost_pipeline(
         work_dir = Path(tmp_str)
 
         logger.info("Stage 1: Selecting Thai horror story...")
-        story = select_ghost_story(topic_prompt=topic_prompt, api_key=gemini_key)
+        series_mode = os.environ.get("GHOST_SERIES_MODE", "on").strip().lower() not in ("off", "0", "false")
+        series_state = None
+        if series_mode and not (topic_prompt or "").strip():
+            from engine.series_manager import pick_next_episode_or_plan
+            story, series_state = pick_next_episode_or_plan(
+                lambda: select_ghost_story(topic_prompt=None, api_key=gemini_key)
+            )
+        else:
+            story = select_ghost_story(topic_prompt=topic_prompt, api_key=gemini_key)
+        is_continuation = bool((story.metadata or {}).get("series_ep", 1) > 1)
         from engine.history_store import collect_posted_signatures
-        story = _prepare_discussion(story, collect_posted_signatures()[1] if publish else [], publish)
+        story = _prepare_discussion(story, collect_posted_signatures()[1] if (publish and not is_continuation) else [], publish and not is_continuation)
         logger.info("Story selected: %s [%s]", story.title, story.category)
 
         logger.info("Stage 2: Synthesizing dramatic Thai horror narration...")
@@ -142,13 +151,20 @@ def run_ghost_pipeline(
             logger.info("Stage 5: Publishing across Facebook, YouTube & TikTok...")
             results = publish_all_channels(final_output, story)
             if any(str(v).startswith("http") or str(v).startswith("v_inbox") for v in results.values()):
-                record_posted_story(
-                    title=story.title,
-                    category=story.category,
-                    legend_key=str((story.metadata or {}).get("legend_key", "")),
-                    source=str((story.metadata or {}).get("source", "automation")),
-                    results=results,
-                )
+                ep_num = int((story.metadata or {}).get("series_ep", 1))
+                ep_total = int((story.metadata or {}).get("series_total", 1))
+                if series_state:
+                    from engine.series_manager import advance_series_after_publish
+                    advance_series_after_publish(series_state, ep_num)
+                if not series_state or ep_num >= ep_total:
+                    record_title = str((story.metadata or {}).get("series_base_title") or story.title)
+                    record_posted_story(
+                        title=record_title,
+                        category=story.category,
+                        legend_key=str((story.metadata or {}).get("legend_key", "")),
+                        source=str((story.metadata or {}).get("source", "automation")),
+                        results=results,
+                    )
 
         return {
             "title": story.title,
