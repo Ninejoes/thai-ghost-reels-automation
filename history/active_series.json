@@ -1,3 +1,178 @@
 {
-  "active": false
+  "active": true,
+  "base_title": "เรือนไม้ปลายนา กับเงาเท้าที่สาม",
+  "category": "ความเชื่อโบราณ",
+  "theme": "spectral",
+  "summary": "เรื่องเล่าตามความเชื่อของชาวบ้านเกี่ยวกับอาคมข้ามปี เมื่อการต้อนรับผู้มาเยือนคนแรกของปีใหม่กลายเป็นพิธีรับวิญญาณบรรพบุรุษ หรือสิ่งชั่วร้ายที่ปลอมตัวมา",
+  "hashtags": [
+    "#ตำนานผีไทย",
+    "#ความเชื่อโบราณ",
+    "#เรื่องผี",
+    "#เล่าเรื่องผี",
+    "#เรื่องหลอน",
+    "#ตำนานเมืองไทย",
+    "#เรื่องลี้ลับ",
+    "#Shorts"
+  ],
+  "legend_key": "",
+  "source": "google_news_th",
+  "total_ep": 3,
+  "next_ep": 2,
+  "episodes": [
+    {
+      "ep_num": 1,
+      "total_ep": 3,
+      "badge": "EP.1/3",
+      "title": "[EP.1/3] เรือนไม้ปลายนา กับเงาเท้าที่สาม",
+      "caption": "[EP.1/3] เรือนไม้ปลายนา กับเงาเท้าที่สาม\n\nเรือนไม้ปลายนา กับเงาเท้าที่สาม\n\nเสียงใครมาเคาะประตูเรือนไม้ตอนตีสองของคืนวันปีใหม่ ทั้งที่รอบบ้านไม่มีเงาคนสักคน เสียงฝีเท้าหนักๆ บนบันไดไม้กำลังเดินขึ้นมาเรื่อยๆ แต่ทำไมรอยเท้าที่ทิ้งไว้ถึงมีมากกว่าสองข้าง\n\nเรื่องเล่าตามความเชื่อของชาวบ้านเกี่ยวกับอาคมข้ามปี เมื่อการต้อนรับผู้มาเยือนคนแรกของปีใหม่กลายเป็นพิธีรับวิญญาณบรรพบุรุษ หรือสิ่งชั่วร้ายที่ปลอมตัวมา\n\nรอยเท้าเปื้อนโคลนแห้งที่เพิ่มขึ้นหนึ่งคู่บนบันไดไม้ทุกปี\n\nเสียงเรียกชื่อตอนตีสองจากใต้ถุนเรือน\n\n#ตำนานผีไทย #ความเชื่อโบราณ #เรื่องผี\n\nติดตามต่อใน EP.2/3",
+      "beats": [
+        {
+          "beat_id": "hook",
+          "badge": "เปิดประเด็นหลอน",
+          "headline": "ใครมาเคาะประตูบ้านคนแรก?",
+          "visual_cue": "ภาพใกล้วัตถุ: รอยเท้าโคลนปริศนาดวงที่สามบนขั้นบันไดไม้สักทอง",
+          "icon_name": "night_path",
+          "highlight_lines": [
+            "ใครกันที่กล้ามาเคาะประตูเรือนตอนตีสองของคืนวันปีใหม่",
+            "เสียงฝีเท้าหนักๆ บนบันไดไม้ไม่ได้มีแค่สองขาอย่างที่ควรจะเป็น"
+          ],
+          "spoken_script": "เสียงใครมาเคาะประตูเรือนไม้ตอนตีสองของคืนวันปีใหม่ ทั้งที่รอบบ้านไม่มีเงาคนสักคน เสียงฝีเท้าหนักๆ บนบันไดไม้กำลังเดินขึ้นมาเรื่อยๆ แต่ทำไมรอยเท้าที่ทิ้งไว้ถึงมีมากกว่าสองข้าง",
+          "visual_prompt": "Extreme close up of a Thai villager woman's bare dark-tanned feet standing on old weathered wooden stilt house stairs next to three dry muddy footprints indoors, eerie dim lighting, 2D Thai horror art style"
+        },
+        {
+          "beat_id": "origin",
+          "badge": "ที่มาความเชื่อ",
+          "headline": "ความเชื่อเรื่องคนแรกของปี",
+          "visual_cue": "ภาพกว้าง: ลุงมั่นนั่งถือเทียนหน้าหิ้งพระในเรือนไทยโบราณ",
+          "icon_name": "lantern",
+          "highlight_lines": [
+            "คนเฒ่าคนแก่เชื่อว่าผู้มาเยือนคนแรกของปีคือผู้กำหนดชะตากรรม",
+            "หากรับคนผิดเข้าบ้าน ความซวยจะอยู่กับครอบครัวไปตลอดทั้งปี"
+          ],
+          "spoken_script": "ตามความเชื่อโบราณของหมู่บ้านเรา คนแรกที่ก้าวเท้าเข้าบ้านในวันปีใหม่คือผู้กำหนดโชคชะตาทั้งปี ลุงมั่นผู้เฒ่าประจำหมู่บ้านเคยเตือนไว้ว่าหากต้อนรับผิดคน วิญญาณเร่ร่อนจะเข้ามาแทนที่เจ้าของบ้าน",
+          "visual_prompt": "Wide shot of an elderly Thai man with dark skin wearing traditional mo hom indigo shirt sitting inside a rustic Thai wooden house lit by flickering yellow candle, traditional ghost folklore style"
+        },
+        {
+          "beat_id": "story_setup, escalation",
+          "badge": "สัญญาณอันตราย",
+          "headline": "เสียงเรียกจากใต้ถุนบ้าน",
+          "visual_cue": "ภาพใกล้วัตถุ: กระจกเงาโบราณสะท้อนเงาประหลาด",
+          "icon_name": "mirror",
+          "highlight_lines": [
+            "เสียงกระซิบเรียกชื่อดังขึ้นจากใต้ถุนบ้านท่ามกลางลมเย็นยะเยือก",
+            "เทียนทุกเล่มในห้องโถงดับลงพร้อมกันอย่างไร้สาเหตุ"
+          ],
+          "spoken_script": "ลมหนาววูบใหญ่พัดผ่านเข้ามาจนเปลวเทียนดับสนิททั่วห้องโถงมืดสนิท เสียงกระซิบแหบพร่าเรียกชื่อคำแก้วดังขึ้นจากใต้ถุนเรือน พร้อมกับเสียงเล็บขูดไม้ฝาบ้านอย่างบ้าคลั่งชวนขนลุก",
+          "visual_prompt": "Close up of an old dusty Thai traditional wooden vanity mirror reflecting a dark blurry human silhouette standing in a rural wooden house bedroom, dark and creepy atmospheric lighting"
+        },
+        {
+          "beat_id": "cliffhanger",
+          "badge": "ต่อ EP.2/3",
+          "headline": "รอติดตาม EP.2/3",
+          "visual_cue": "Fade to dark lantern glow with lingering mist",
+          "icon_name": "eye",
+          "highlight_lines": [
+            "ตอนต่อไป: EP.2/3"
+          ],
+          "spoken_script": "เรื่องยังไม่จบเพียงเท่านี้ครับ ปมที่แท้จริงกำลังจะเผยใน EP.2 ตอนหน้า กดติดตามเงาร้อยเรื่องไว้รอฟังต่อได้เลยครับ",
+          "visual_prompt": "Close up of an old dusty Thai traditional wooden vanity mirror reflecting a dark blurry human silhouette standing in a rural wooden house bedroom, dark and creepy atmospheric lighting"
+        }
+      ]
+    },
+    {
+      "ep_num": 2,
+      "total_ep": 3,
+      "badge": "EP.2/3",
+      "title": "[EP.2/3] เรือนไม้ปลายนา กับเงาเท้าที่สาม",
+      "caption": "[EP.2/3] เรือนไม้ปลายนา กับเงาเท้าที่สาม\n\nเรือนไม้ปลายนา กับเงาเท้าที่สาม\n\nเสียงใครมาเคาะประตูเรือนไม้ตอนตีสองของคืนวันปีใหม่ ทั้งที่รอบบ้านไม่มีเงาคนสักคน เสียงฝีเท้าหนักๆ บนบันไดไม้กำลังเดินขึ้นมาเรื่อยๆ แต่ทำไมรอยเท้าที่ทิ้งไว้ถึงมีมากกว่าสองข้าง\n\nเรื่องเล่าตามความเชื่อของชาวบ้านเกี่ยวกับอาคมข้ามปี เมื่อการต้อนรับผู้มาเยือนคนแรกของปีใหม่กลายเป็นพิธีรับวิญญาณบรรพบุรุษ หรือสิ่งชั่วร้ายที่ปลอมตัวมา\n\nรอยเท้าเปื้อนโคลนแห้งที่เพิ่มขึ้นหนึ่งคู่บนบันไดไม้ทุกปี\n\nเสียงเรียกชื่อตอนตีสองจากใต้ถุนเรือน\n\n#ตำนานผีไทย #ความเชื่อโบราณ #เรื่องผี\n\nติดตามต่อใน EP.3/3",
+      "beats": [
+        {
+          "beat_id": "escalation",
+          "badge": "ความหลอนทวีคูณ",
+          "headline": "เงาดำที่หน้าต่าง",
+          "visual_cue": "ภาพกว้าง: คำแก้วแอบมองลอดร่องไม้ออกไปนอกชาน",
+          "icon_name": "village",
+          "highlight_lines": [
+            "เงาสูดสูงผิดมนุษย์ยืนนิ่งอยู่หน้าหน้าต่างบ้าน",
+            "เสียงหอนยาวนานของสุนัขรอบหมู่บ้านดังรับกันเป็นทอดๆ"
+          ],
+          "spoken_script": "คำแก้วพยายามซ่อนตัวอยู่หลังเสาเรือนขณะที่เงาสูดดำทะทึบเคลื่อนตัวมาหยุดอยู่ตรงหน้าต่างไม้ เสียงหอนโหยหวนของสุนัขในหมู่บ้านดังระงมแข่งกับเสียงหัวใจที่เต้นรัวด้วยความหวาดกลัว",
+          "visual_prompt": "Medium shot of a Thai village woman with dark tan skin and traditional cotton pha thung looking through wooden wall cracks terrified inside a dark Thai stilt house at night"
+        },
+        {
+          "beat_id": "ritual_prep",
+          "badge": "ตั้งรับความสยอง",
+          "headline": "พิธีปิดกั้นทางผีผ่าน",
+          "visual_cue": "ภาพใกล้วัตถุ: สายสิญจน์เปื้อนเลือดเก่าๆ บนขอบประตู",
+          "icon_name": "shrine",
+          "highlight_lines": [
+            "พ่อหนานรีบนำสายสิญจน์มาผูกปิดทางเข้าทุกบาน",
+            "เพื่อป้องกันไม่ให้สิ่งที่ไม่ใช่คนก้าวเข้ามาในบ้าน"
+          ],
+          "spoken_script": "พ่อหนานรีบหยิบสายสิญจน์เก่าคร่ำคร่ามาผูกทับขอบประตูเพื่อกั้นอาคมไม่ให้สิ่งอัปมงคลล่วงล้ำเข้ามา แต่กลิ่นเหม็นเน่าของดินโคลนกลับตลบอบอวลไปทั่วห้องนอน",
+          "visual_prompt": "Macro shot of sacred white cotton cord raw sei sin tied with old dried blood stains across a dark wooden Thai house door frame, creepy ritual atmosphere"
+        },
+        {
+          "beat_id": "climax",
+          "badge": "จุดพีคระทึก",
+          "headline": "ประตูกำลังจะเปิด",
+          "visual_cue": "ภาพกว้าง: ประตูไม้โบราณค่อยๆ ถูกผลักเปิดออกช้าๆ",
+          "icon_name": "lantern",
+          "highlight_lines": [
+            "มือสีขาวซีดไร้เลือดฝาดค่อยๆ ดันประตูไม้เปิดออก",
+            "เสียงหัวเราะเยือกเย็นดังขึ้นจากร่างที่ไม่มีเงา"
+          ],
+          "spoken_script": "แม้จะมีอาคมป้องกันแต่กลอนประตูกลับค่อยๆ หมุนเปิดออกเองอย่างช้าๆ มือสีขาวซีดไร้ชีวิตชีวาเกาะกุมขอบประตูก่อนที่ร่างไร้หน้าจะก้าวเข้ามาเป็นคนแรกของปีใหม่",
+          "visual_prompt": "Wide shot of an ancient wooden Thai house door slowly creaking open in the dark, revealing pale hands with long dirt nails holding the frame, eerie and suspenseful"
+        },
+        {
+          "beat_id": "cliffhanger",
+          "badge": "ต่อ EP.3/3",
+          "headline": "รอติดตาม EP.3/3",
+          "visual_cue": "Fade to dark lantern glow with lingering mist",
+          "icon_name": "eye",
+          "highlight_lines": [
+            "ตอนต่อไป: EP.3/3"
+          ],
+          "spoken_script": "เรื่องยังไม่จบเพียงเท่านี้ครับ ปมที่แท้จริงกำลังจะเผยใน EP.3 ตอนหน้า กดติดตามเงาร้อยเรื่องไว้รอฟังต่อได้เลยครับ",
+          "visual_prompt": "Wide shot of an ancient wooden Thai house door slowly creaking open in the dark, revealing pale hands with long dirt nails holding the frame, eerie and suspenseful"
+        }
+      ]
+    },
+    {
+      "ep_num": 3,
+      "total_ep": 3,
+      "badge": "EP.3/3",
+      "title": "[EP.3/3 ตอนจบ] เรือนไม้ปลายนา กับเงาเท้าที่สาม",
+      "caption": "[EP.3/3 ตอนจบ] เรือนไม้ปลายนา กับเงาเท้าที่สาม\n\nเรือนไม้ปลายนา กับเงาเท้าที่สาม\n\nเสียงใครมาเคาะประตูเรือนไม้ตอนตีสองของคืนวันปีใหม่ ทั้งที่รอบบ้านไม่มีเงาคนสักคน เสียงฝีเท้าหนักๆ บนบันไดไม้กำลังเดินขึ้นมาเรื่อยๆ แต่ทำไมรอยเท้าที่ทิ้งไว้ถึงมีมากกว่าสองข้าง\n\nเรื่องเล่าตามความเชื่อของชาวบ้านเกี่ยวกับอาคมข้ามปี เมื่อการต้อนรับผู้มาเยือนคนแรกของปีใหม่กลายเป็นพิธีรับวิญญาณบรรพบุรุษ หรือสิ่งชั่วร้ายที่ปลอมตัวมา\n\nรอยเท้าเปื้อนโคลนแห้งที่เพิ่มขึ้นหนึ่งคู่บนบันไดไม้ทุกปี\n\nเสียงเรียกชื่อตอนตีสองจากใต้ถุนเรือน\n\n#ตำนานผีไทย #ความเชื่อโบราณ #เรื่องผี",
+      "beats": [
+        {
+          "beat_id": "meaning",
+          "badge": "ความหมายที่ซ่อนอยู่",
+          "headline": "รอยเท้าที่เปลี่ยนความหมาย",
+          "visual_cue": "ภาพใกล้วัตถุ: รอยเท้าเปื้อนโคลนสามคู่บนพื้นเรือน",
+          "icon_name": "night_path",
+          "highlight_lines": [
+            "รอยเท้าสามคู่บนพื้นไม่ได้หมายถึงแขกผู้มาเยือน",
+            "แต่มันคือคำสาปที่ถูกส่งต่อให้คนในบ้านรับแทน"
+          ],
+          "spoken_script": "วัตถุชิ้นเดิมคือรอยเท้าเปื้อนโคลนแห้งที่ปรากฏซ้ำบนบันไดไม้ทุกปี บัดนี้มันเปลี่ยนความหมายจากรอยเท้าแขกกลายเป็นรอยเท้าของวิญญาณที่รอรับตัวตายตัวแทน",
+          "visual_prompt": "Extreme close up of three pairs of muddy footprints on a polished dark wooden floor inside a traditional Thai house, dramatic cinematic lighting"
+        },
+        {
+          "beat_id": "outro",
+          "badge": "ที่มาความเชื่อ",
+          "headline": "ตำนานคนแรกของปี",
+          "visual_cue": "ภาพกว้าง: บ้านไม้ไทยโบราณมืดสนิทท่ามกลางป่ารกทึบยามใกล้รุ่ง",
+          "icon_name": "village",
+          "highlight_lines": [
+            "นี่คือที่มาของความเชื่อเรื่องการระวังคนแปลกหน้าคนแรกของปี",
+            "โปรดจำไว้ว่าไม่ใช่ทุกคนที่เคาะประตูจะยังมีลมหายใจ"
+          ],
+          "spoken_script": "นี่คือที่มาของความเชื่อโบราณที่ชาวบ้านยังคงปฏิบัติกันจนถึงทุกวันนี้ ระวังให้ดีว่าใครคือคนแรกที่คุณจะต้อนรับเข้าบ้านในคืนเปลี่ยนผ่าน เพราะเขาอาจไม่ใช่คน",
+          "visual_prompt": "Wide establishing shot of a traditional dark Thai wooden stilt house surrounded by dense gloomy forest under a pitch black pre-dawn sky, authentic folk horror vibe"
+        }
+      ]
+    }
+  ]
 }
